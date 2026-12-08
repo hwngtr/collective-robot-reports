@@ -1,0 +1,871 @@
+@import './fonts.css';
+
+/* Collective Robot VGU report reader.
+
+   Architecture: Effect design-system discipline (semantic tokens, one sans for
+   prose, one mono voice for metadata, numbers and readouts, hairlines for
+   structure, one accent) applied to the scientific-visualisation grammar
+   (paper ground, ink text, plates, captions, tabular numerals).
+
+   No shadows, no gradients, no rounded panels, no idle motion. */
+
+:root {
+  color-scheme: light;
+
+  /* One value per semantic role. */
+  --ground: oklch(0.995 0.0015 95);
+  --surface: oklch(0.972 0.002 95);
+  --ink: oklch(0.18 0.005 270);
+  --muted: oklch(0.47 0.012 270);
+  --rule: oklch(0.9 0.004 270);
+  --rule-strong: oklch(0.78 0.006 270);
+  --accent: oklch(0.51 0.19 277);
+  --accent-soft: oklch(0.96 0.014 277);
+
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:
+    'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  /* Three body sizes below the page title: lede, body, small. */
+  --text-small: 0.8125rem;
+  --text-body: 1.0625rem;
+  --text-lede: 1.1875rem;
+
+  --measure: 44rem;
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --section-space: clamp(3rem, 7vw, 4.5rem);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.62;
+  font-feature-settings: 'cv11', 'ss01';
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+figure {
+  margin-block: 0;
+}
+
+/* The one column everything shares. Hairlines may run edge to edge; text never
+   does. */
+.shell {
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin-inline: auto;
+}
+
+.app {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+  padding-block: clamp(2.5rem, 6vw, 5rem) 5rem;
+}
+
+.main:focus-visible {
+  outline: none;
+}
+
+/* Skip link */
+
+.skip-link {
+  position: fixed;
+  top: 0;
+  left: var(--gutter);
+  z-index: 20;
+  padding: 0.55rem 0.8rem;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-decoration: none;
+  transform: translateY(-150%);
+  transition: transform 120ms var(--ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0.75rem);
+}
+
+/* Masthead */
+
+.masthead {
+  border-bottom: 1px solid var(--rule);
+}
+
+.masthead-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding-block: 1.1rem;
+}
+
+.wordmark {
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  transition: color 120ms var(--ease);
+}
+
+.wordmark:hover {
+  color: var(--accent);
+}
+
+.masthead-note {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Index */
+
+.index-header {
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+}
+
+.index-title {
+  font-size: clamp(2.1rem, 6vw, 3rem);
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.index-lede {
+  max-width: 32rem;
+  margin-top: 0.9rem;
+  color: var(--muted);
+  font-size: var(--text-lede);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.index-list {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.index-item {
+  border-bottom: 1px solid var(--rule);
+}
+
+.index-link {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-areas: 'num body time';
+  column-gap: 1.25rem;
+  align-items: baseline;
+  padding: 1.2rem 0 1.35rem;
+  text-decoration: none;
+}
+
+.index-number {
+  grid-area: num;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  transition: color 120ms var(--ease);
+}
+
+.index-body {
+  grid-area: body;
+  display: block;
+  min-width: 0;
+}
+
+.index-link-title {
+  display: block;
+  font-size: var(--text-lede);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-wrap: balance;
+  transition: color 120ms var(--ease);
+}
+
+.index-dek {
+  display: block;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.index-time {
+  grid-area: time;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.index-link:hover .index-link-title {
+  color: var(--accent);
+}
+
+.index-link:hover .index-number {
+  color: var(--ink);
+}
+
+@media (max-width: 34rem) {
+  .index-link {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-areas:
+      'num time'
+      'body body';
+    row-gap: 0.35rem;
+  }
+
+  .index-time {
+    justify-self: end;
+  }
+}
+
+/* Article header */
+
+.article-header {
+  margin-bottom: var(--section-space);
+}
+
+.back-link {
+  display: inline-block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-decoration: none;
+  transition: color 120ms var(--ease);
+}
+
+.back-link::before {
+  content: '\2190\00a0';
+}
+
+.back-link:hover {
+  color: var(--accent);
+}
+
+.article-title {
+  margin-top: 1.75rem;
+  font-size: clamp(2rem, 5.5vw, 2.8rem);
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.article-subtitle {
+  max-width: 36rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: var(--text-lede);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 1.1rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.article-meta span + span::before {
+  content: '\00b7';
+  margin: 0 0.6rem;
+  color: var(--rule-strong);
+}
+
+.article-abstract {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.article-abstract-label {
+  margin-bottom: 0.45rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+.article-abstract-text {
+  max-width: 39rem;
+  font-size: var(--text-lede);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Sections */
+
+.section {
+  margin-top: var(--section-space);
+  scroll-margin-top: 2rem;
+}
+
+.section-title {
+  margin-bottom: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--text-lede);
+  font-weight: 620;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.section-number {
+  margin-right: 0.7rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.subheading {
+  margin: 2rem 0 0.5rem;
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.4;
+}
+
+.subheading-minor {
+  margin-top: 1.5rem;
+  font-weight: 540;
+}
+
+/* Prose */
+
+.prose {
+  margin-bottom: 1.15rem;
+  text-wrap: pretty;
+}
+
+.prose-list {
+  margin-bottom: 1.25rem;
+  padding-left: 1.3rem;
+}
+
+.prose-list li {
+  margin-bottom: 0.4rem;
+  text-wrap: pretty;
+}
+
+.prose-list li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+ol.prose-list li::marker {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.math {
+  margin-bottom: 1.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.math-display {
+  padding: 0.4rem 0 0.4rem 1.1rem;
+  border-left: 1px solid var(--rule);
+}
+
+katex-math {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0.12em;
+  white-space: nowrap;
+}
+
+/* Callouts: the left rule carries the tone. Note is the accent, caution is
+   ink; no second accent colour enters the page. */
+.callout {
+  margin: 1.75rem 0;
+  padding: 0.95rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--accent);
+}
+
+.callout-caution {
+  border-left-color: var(--ink);
+}
+
+.callout-title {
+  margin-bottom: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.callout-text {
+  margin-bottom: 0;
+}
+
+/* Figure plates */
+
+.figure {
+  margin: 2.5rem 0;
+}
+
+.figure-stage {
+  padding: 1rem;
+  background: var(--ground);
+}
+
+figure-view {
+  display: block;
+}
+
+.figure-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figure-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.figure-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hairline track, square thumb: the page's architecture applied to the one
+   control the figures actually have. */
+.figure-control input[type='range'] {
+  appearance: none;
+  width: 8.5rem;
+  height: 14px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.figure-control input[type='range']::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+.figure-control input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 1px;
+  transition: background 120ms var(--ease);
+}
+
+.figure-control input[type='range']:hover::-webkit-slider-thumb,
+.figure-control input[type='range']:active::-webkit-slider-thumb {
+  background: var(--accent);
+}
+
+.figure-control input[type='range']::-moz-range-track {
+  height: 1px;
+  background: var(--rule-strong);
+}
+
+.figure-control input[type='range']::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 1px;
+}
+
+.figure-control output {
+  min-width: 4.5rem;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Radio groups read as one segmented control, not a row of circles. */
+.figure-control-radio {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--rule);
+}
+
+.figure-control-radio legend {
+  float: left;
+  margin-right: 0.6rem;
+  padding-right: 0.6rem;
+  border: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.figure-control-radio label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  font-size: var(--text-small);
+  cursor: pointer;
+  transition: background 120ms var(--ease);
+}
+
+.figure-control-radio label + label {
+  border-left: 1px solid var(--rule);
+}
+
+.figure-control-radio label:hover {
+  background: var(--surface);
+}
+
+.figure-control-radio label:has(input:checked) {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.figure-control-radio label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.figure-control-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.figure-caption {
+  max-width: 40rem;
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Storyboard: the reader steps through still frames. The caption is the
+   argument for this frame and lives in the DOM, never on the canvas. */
+.figure-story {
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+}
+
+.figure-story-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.figure-story-step {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.figure-story-step:hover:not(:disabled) {
+  color: var(--ground);
+  background: var(--ink);
+}
+
+.figure-story-step:disabled {
+  color: var(--rule-strong);
+  cursor: default;
+}
+
+.figure-story-step:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.figure-story-count {
+  min-width: 4.5rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.figure-story-caption {
+  max-width: 40rem;
+  margin: 0.55rem 0 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* The way out of a report is the way into the next one. */
+.next-report {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 3.5rem 0 1rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.next-report-label {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.next-report-body {
+  display: flex;
+  flex: 1;
+  gap: 0.6rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.next-report-number {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.next-report-title {
+  font-weight: 600;
+}
+
+.next-report-arrow {
+  flex: none;
+  transition: transform 140ms var(--ease);
+}
+
+.next-report:hover .next-report-arrow {
+  transform: translateX(4px);
+}
+
+/* A formula and its curve: the equation left, the plot right, stacked when
+   the column is narrow. */
+.formula-figure {
+  margin: 2rem 0;
+  padding: 1rem;
+  background: var(--ground);
+}
+
+.formula-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.formula-tex {
+  min-width: 0;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+.formula-tex .katex-display {
+  margin: 0;
+}
+
+.formula-plot {
+  min-width: 0;
+}
+
+.formula-caption {
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+@media (max-width: 40rem) {
+  .formula-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+/* Plates outdent past the prose measure when the viewport can spare it, so the
+   interactive canvas keeps its resolution while the text keeps its measure. */
+@media (min-width: 64rem) {
+  .figure {
+    margin-inline: -3rem;
+  }
+}
+
+/* Footer */
+
+.footer {
+  border-top: 1px solid var(--rule);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem 2.5rem;
+}
+
+.footer-note {
+  max-width: 32rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.footer-meta {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Not found */
+
+.not-found {
+  padding-block: 2rem;
+}
+
+.not-found-title {
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.not-found-text {
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+.not-found-slug {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink);
+}
+
+.not-found-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+/* Motion: route crossfade only, short and one-shot. Figures draw themselves on
+   inside their own canvas. */
+
+::view-transition-old(root) {
+  animation: route-out 120ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: route-in 200ms var(--ease) both;
+}
+
+@keyframes route-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
