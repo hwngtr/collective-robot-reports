@@ -4,6 +4,8 @@ Four Distill-style research reports built from the Collective Robotics lecture
 notes, with interactive canvas figures. The site is a Foldkit + Effect app
 bundled by Vite.
 
+https://reports.hwngtr.dev/
+
 ## Requirements
 
 - Node.js 20 or newer
