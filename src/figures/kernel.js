@@ -34,8 +34,8 @@
     counter: '#fb923c',
     reference: '#2dd4bf',
     ink: '#f1efe8',
-    muted: '#a8a59b',
-    tick: '#8f8c82',
+    muted: '#c9c6bb',
+    tick: '#b3b0a4',
     rule: '#2e2e2e',
     grid: '#161616',
     paper: '#000000'
@@ -156,15 +156,15 @@
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.18;
-        if ('filter' in ctx) ctx.filter = 'blur(5px) saturate(1.12)';
+        ctx.globalAlpha = 0.15;
+        if ('filter' in ctx) ctx.filter = 'blur(3px) saturate(1.08)';
         try { ctx.drawImage(canvas, 0, 0); } catch (e) { /* self-draw denied: the static frame stands */ }
         ctx.restore();
         var vg = ctx.createRadialGradient(
-          size.w / 2, size.h / 2, Math.min(size.w, size.h) * 0.42,
-          size.w / 2, size.h / 2, Math.max(size.w, size.h) * 0.72);
+          size.w / 2, size.h / 2, Math.min(size.w, size.h) * 0.52,
+          size.w / 2, size.h / 2, Math.max(size.w, size.h) * 0.78);
         vg.addColorStop(0, 'rgba(0,0,0,0)');
-        vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+        vg.addColorStop(1, 'rgba(0,0,0,0.32)');
         ctx.fillStyle = vg;
         ctx.fillRect(0, 0, size.w, size.h);
       }
@@ -196,6 +196,8 @@
     o = o || {};
     var size = Math.max(Plot.SIZE.min, o.size || Plot.SIZE.label);
     var weight = o.weight || 500;
+    /* Thin serif titles vanish on black; hold figure text at medium. */
+    if (Plot.isDark()) weight = Math.max(weight, 500);
     var width;
     ctx.save();
     ctx.font = weight + ' ' + size + 'px ' + (o.font || Plot.FONT);
