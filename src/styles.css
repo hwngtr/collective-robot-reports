@@ -134,13 +134,13 @@ figure {
 
 .masthead-inner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1.25rem;
-  padding-block: 1.1rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.75rem;
 }
 
 .wordmark {
+  line-height: 1;
   font-weight: 640;
   letter-spacing: -0.015em;
   text-decoration: none;
@@ -153,14 +153,6 @@ figure {
 }
 
 
-}
-
-.masthead-note {
-  margin-left: auto;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Index */
@@ -847,34 +839,6 @@ figure-view {
   }
 }
 
-/* Footer */
-
-.footer {
-  border-top: 1px solid var(--rule);
-}
-
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
-  padding-block: 1.5rem 2.5rem;
-}
-
-.footer-note {
-  max-width: 32rem;
-  color: var(--muted);
-  font-size: var(--text-small);
-  line-height: 1.5;
-}
-
-.footer-meta {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Not found */
 
 .not-found {
@@ -1342,10 +1306,6 @@ button,
     align-items: center;
     min-height: 44px;
   }
-}
-
-.footer-inner {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Filtered index items fade back in instead of teleporting (opacity only;

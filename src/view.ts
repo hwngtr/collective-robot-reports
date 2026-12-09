@@ -45,28 +45,6 @@ const mastheadView = (route: AppRoute, h: HtmlBuilder<Message>): Html =>
             ],
             [SITE_NAME],
           ),
-          h.p([h.Class('masthead-note')], ['Research reports from the lecture notes']),
-        ],
-      ),
-    ],
-  )
-
-/* FOOTER */
-
-const footerView = (h: HtmlBuilder<Message>): Html =>
-  h.footer(
-    [h.Class('footer')],
-    [
-      h.div(
-        [h.Class('footer-inner shell')],
-        [
-          h.p(
-            [h.Class('footer-note')],
-            [
-              'Four reports. Built from 16 lecture PDFs, 730 pages, and the study layer that follows them.',
-            ],
-          ),
-          h.p([h.Class('footer-meta')], [SITE_NAME]),
         ],
       ),
     ],
@@ -348,7 +326,6 @@ export const view = (route: AppRoute, h: HtmlBuilder<Message>): Document => {
         h.a([h.Class('skip-link'), h.Href('#main-content')], ['Skip to content']),
         mastheadView(route, h),
         h.main([h.Id('main-content'), h.Tabindex(-1), h.Class('main shell')], [page]),
-        footerView(h),
       ],
     ),
   }
