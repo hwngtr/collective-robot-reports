@@ -156,8 +156,8 @@
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.32;
-        if ('filter' in ctx) ctx.filter = 'blur(6px) saturate(1.25)';
+        ctx.globalAlpha = 0.18;
+        if ('filter' in ctx) ctx.filter = 'blur(5px) saturate(1.12)';
         try { ctx.drawImage(canvas, 0, 0); } catch (e) { /* self-draw denied: the static frame stands */ }
         ctx.restore();
         var vg = ctx.createRadialGradient(
