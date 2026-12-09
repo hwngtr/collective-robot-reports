@@ -57,3 +57,14 @@ chapters, not defects; the omitted-topics note (U8) records them honestly.
   arc-collision distance.
 - DD: active presets disable and sync the sliders including numeric
   readouts; content half-track corrected to l = 0.15 m (track 0.3 m).
+
+## Round 3 (auditor recheck of aa42eb5, zero criticals)
+
+- MCL steps slider back to min 0 (default 12) so the caption walkthrough
+  works (steps=1 keeps 3 hypotheses, steps=2 collapses to the true door);
+  kidnapAt changed to floor(0.6*steps), which separates 8% from 0% at every
+  setting in 12-16 with no seed dips (steps=15 included).
+- PDE wake-up terms now carry phi(rho(r, t-w(r))) in both equations, so the
+  pair conserves mass; loss terms carry phi(rho(r, t)).
+- DD preset sync dispatches input without bubbling, so readouts still
+  update with no re-entrant redraw cascade.

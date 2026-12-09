@@ -191,7 +191,7 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
         input.value = text
         /* The host refreshes the numeric readout on input events; a bare
            value set would leave stale numbers beside the synced thumb. */
-        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.dispatchEvent(new Event('input', { bubbles: false }))
       }
       input.disabled = presetActive
     }

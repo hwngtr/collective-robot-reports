@@ -958,7 +958,7 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
 const replayMcl = (n: number, steps: number, injectRate: number, kidnap: boolean): MclState => {
   const rng = makeRng(77 + n)
   let state = initialiseMcl(rng, n)
-  const kidnapAt = kidnap ? Math.max(2, steps - 5) : -1
+  const kidnapAt = kidnap ? Math.max(2, Math.floor(steps * 0.6)) : -1
   for (let i = 0; i < steps; i++) {
     if (i === kidnapAt) {
       state = { ...state, trueX: state.trueX < 50 ? 74 : 18 }
@@ -1341,7 +1341,7 @@ const mclFigure: FigureSpec = {
   summary:
     'In a three-door corridor, MCL retains multimodal hypotheses and recovers from kidnapping while a Kalman filter fails.',
   controls: [
-    { kind: 'Slider', id: 'mcl-steps', label: 'Step: Move + Sense', min: 12, max: 16, step: 1, value: 12, unit: '' },
+    { kind: 'Slider', id: 'mcl-steps', label: 'Step: Move + Sense', min: 0, max: 16, step: 1, value: 12, unit: '' },
     {
       kind: 'Radio',
       name: 'mcl-kidnap',

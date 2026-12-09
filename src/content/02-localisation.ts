@@ -109,7 +109,7 @@ export const localisationArticle: Article = {
         Block.Figure({
           figureId: 'canvas-mcl',
           caption:
-            '1D corridor with three identical doors at $x = 18, 42, 74\\text{ m}$ (modeled on Lecture 8, pp. 23-24). Cobalt bars show the MCL particle density. The vermilion curve shows a unimodal Kalman filter updated on the same door-sensor readings. Click Step: Move + Sense twice to watch MCL split across all three doors on the first detection and collapse onto the true door on the second. Then click Kidnap robot and compare recovery with 0% and 8% random particle injection.',
+            '1D corridor with three identical doors at $x = 18, 42, 74\\text{ m}$ (modeled on Lecture 8, pp. 23-24). Cobalt bars show the MCL particle density. The vermilion curve shows a unimodal Kalman filter updated on the same door-sensor readings. Drag Step: Move + Sense down to 1-2 to watch MCL split across all three doors on the first detection and collapse onto the true door on the second. Restore 12 steps, set Kidnap robot to Yes, and compare recovery at 0% and 8% random particle injection: only the injected cloud relocates to the kidnapped pose.',
           description:
             'In a three-door corridor, MCL retains multimodal hypotheses and recovers from kidnapping while a Kalman filter fails. Corridor wall and doors above a particle belief histogram, true pose ring, and dashed Kalman estimate.',
         }),

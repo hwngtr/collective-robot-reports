@@ -50,11 +50,11 @@ export const adaptiveAggregationArticle: Article = {
           text: 'On a flat plateau, $\\alpha = 0$. A moving robot therefore obeys pure diffusion, $\\dot{R}_m(t) = B F(t)$. A stopped robot obeys $\\dot{R}_s(t) = 0$. Replace discrete collisions with a macroscopic stopping rate $\\varphi(\\rho)$, which grows with local moving-robot density $\\rho$: robots stop on collisions, and collision frequency scales with density. That density dependence is the swarm nonlinearity. Eliminate the stopped density $\\rho_s$ with the waiting-time delay $w(r)$. This gives the Fokker-Planck delay PDE (Lecture 15, p. 28).',
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = \\frac{1}{2}B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\varphi(\\rho) + \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho)',
+          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = \\frac{1}{2}B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\varphi(\\rho(r, t)) + \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho(r, t - w(r)))',
           display: true,
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\varphi(\\rho) - \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho)',
+          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\varphi(\\rho(r, t)) - \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho(r, t - w(r)))',
           display: true,
         }),
         Block.Callout({
