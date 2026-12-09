@@ -896,10 +896,18 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
   /* Prediction follows the signed true motion: after a reflection the
      robot travels the other way, and particles and KF must turn with it. */
   const signed = state.trueDir * u
-  const moved = state.particles.map((q) => ({
+  const predicted = state.particles.map((q) => ({
     x: reflect(q.x + signed + rng.n() * 1.8),
     w: q.w,
   }))
+  /* Random injection (augmented MCL): replace a fraction with uniform
+     particles BEFORE weighting, so injected hypotheses are judged by the
+     current door sense in the same step. Injected at resampling time they
+     would only be sensed one step late. */
+  const moved =
+    injectRate > 0
+      ? predicted.map((q) => (rng.u() < injectRate ? { x: rng.u() * corridorMax, w: q.w } : q))
+      : predicted
   let kfMu = reflect(state.kfMu + signed)
   let kfVar = state.kfVar + 1.8 * 1.8
   const seeDoor = doors.some((d) => Math.abs(trueX - d) < 4.5)
@@ -932,16 +940,12 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
   let c = normalized[0]?.w ?? 0
   let idx = 0
   for (let i = 0; i < n; i++) {
-    if (rng.u() < injectRate) {
-      next.push({ x: rng.u() * corridorMax, w: 1 / n })
-    } else {
-      const U = r0 + i / n
-      while (U > c && idx < n - 1) {
-        idx++
-        c += normalized[idx]?.w ?? 0
-      }
-      next.push({ x: (normalized[idx]?.x ?? 0) + rng.n() * 0.35, w: 1 / n })
+    const U = r0 + i / n
+    while (U > c && idx < n - 1) {
+      idx++
+      c += normalized[idx]?.w ?? 0
     }
+    next.push({ x: (normalized[idx]?.x ?? 0) + rng.n() * 0.35, w: 1 / n })
   }
   return { particles: next, kfMu, kfVar, trueX, trueDir: truth.dir }
 }
@@ -954,7 +958,7 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
 const replayMcl = (n: number, steps: number, injectRate: number, kidnap: boolean): MclState => {
   const rng = makeRng(77 + n)
   let state = initialiseMcl(rng, n)
-  const kidnapAt = kidnap ? Math.floor(steps / 2) : -1
+  const kidnapAt = kidnap ? Math.max(2, steps - 5) : -1
   for (let i = 0; i < steps; i++) {
     if (i === kidnapAt) {
       state = { ...state, trueX: state.trueX < 50 ? 74 : 18 }
@@ -1006,7 +1010,7 @@ const drawMcl = (g: FigureCanvas, params: FigureParams, frame: FrameState): void
   const c = g.ctx
   const compact = Plot.compact(g)
   const n = clamp(Math.round(numberParam(params, 'mcl-n', 120)), 30, 240)
-  const steps = clamp(Math.round(numberParam(params, 'mcl-steps', 1)), 0, 8)
+  const steps = clamp(Math.round(numberParam(params, 'mcl-steps', 12)), 0, 16)
   const kidnapped = stringParam(params, 'mcl-kidnap', 'no') === 'yes'
   /* The storyboard is a guided read of the same run, not a second set of
      controls: stepping reveals the layers, so it always responds. */
@@ -1337,7 +1341,7 @@ const mclFigure: FigureSpec = {
   summary:
     'In a three-door corridor, MCL retains multimodal hypotheses and recovers from kidnapping while a Kalman filter fails.',
   controls: [
-    { kind: 'Slider', id: 'mcl-steps', label: 'Step: Move + Sense', min: 0, max: 8, step: 1, value: 1, unit: '' },
+    { kind: 'Slider', id: 'mcl-steps', label: 'Step: Move + Sense', min: 12, max: 16, step: 1, value: 12, unit: '' },
     {
       kind: 'Radio',
       name: 'mcl-kidnap',

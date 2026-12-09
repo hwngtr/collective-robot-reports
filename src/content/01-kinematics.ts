@@ -13,7 +13,7 @@ export const kinematicsArticle: Article = {
       title: 'Introduction',
       blocks: [
         Block.Paragraph({
-          text: 'In an indoor corridor, a two-wheeled differential-drive robot such as the EPFL Khepera or our course\'s test platform has three degrees of freedom in the plane: position $x$, position $y$, and heading $\\theta$. The test platform has wheel radius $r = 0.05\\text{ m}$ and wheel half-track $l = 0.3\\text{ m}$. Its instantaneous lateral velocity is locked to $v_y = 0$, because the wheels cannot slide sideways. The degree of mobility is therefore $\\delta_m = 2$, even though the reachable workspace has dimension 3. A global path planner that ignores this kinematic bottleneck gives the controller curves that the chassis cannot execute without stopping and re-orienting.',
+          text: 'In an indoor corridor, a two-wheeled differential-drive robot such as the EPFL Khepera or our course\'s test platform has three degrees of freedom in the plane: position $x$, position $y$, and heading $\\theta$. The test platform has wheel radius $r = 0.05\\text{ m}$ and wheel half-track $l = 0.15\\text{ m}$ (track width $0.3\\text{ m}$). Its instantaneous lateral velocity is locked to $v_y = 0$, because the wheels cannot slide sideways. The degree of mobility is therefore $\\delta_m = 2$, even though the reachable workspace has dimension 3. A global path planner that ignores this kinematic bottleneck gives the controller curves that the chassis cannot execute without stopping and re-orienting.',
         }),
         Block.Callout({
           tone: 'Note',
@@ -52,7 +52,7 @@ export const kinematicsArticle: Article = {
         Block.Callout({
           tone: 'Note',
           title: 'Notation check',
-          text: 'Lecture 4, pp. 17-20, define $l$ as the half-distance from center $P$ to each wheel. The Group exercise on p. 22 labels $l = 0.3\\text{ m}$ as the wheelbase. The interactive simulator uses $l$ as half-track, so the formula $\\omega = r(\\dot\\varphi_1 - \\dot\\varphi_2)/(2l)$ matches pp. 20-21 verbatim.',
+          text: 'Lecture 4, pp. 17-20, define $l$ as the half-distance from center $P$ to each wheel. The Group exercise on p. 22 labels the wheelbase (full track) as $0.3\\text{ m}$. The interactive simulator uses $l$ as half-track ($l = 0.15\\text{ m}$ on this platform), so the formula $\\omega = r(\\dot\\varphi_1 - \\dot\\varphi_2)/(2l)$ matches pp. 20-21 verbatim.',
         }),
         Block.Paragraph({
           text: 'Every wheel axis is perpendicular to the direction of roll. For the chassis to move without slipping, all wheel-axis lines must intersect at a single point: the Instantaneous Center of Rotation (ICR). The ICR is at signed distance $D$ along the axle from $P$. When $\\dot{\\varphi}_1 = \\dot{\\varphi}_2$, $D \\to \\infty$ and the robot drives straight. When $\\dot{\\varphi}_1 = -\\dot{\\varphi}_2$, $D = 0$ and the robot spins in place around $P$. When one wheel stops ($\\dot{\\varphi}_1 = 0$), $D = -l$ and the robot pivots around the contact point of the stationary wheel.',

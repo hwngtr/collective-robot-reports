@@ -629,6 +629,10 @@ html[data-theme='dark'] .figure-canvas.fig-dip {
   filter: brightness(1.35) saturate(1.2);
 }
 
+.figure-control input[type='range']:disabled {
+  opacity: 0.45;
+}
+
 
 .figure-controls {
   display: flex;

@@ -40,3 +40,20 @@ deploy.
 Deferred by design: new interactive figures for SLAM, synchro-drive, Arrow's
 theorem, UCB1 partitioning, and phonotaxis. These are syllabus-expansion
 chapters, not defects; the omitted-topics note (U8) records them honestly.
+
+## Round 2 (auditor recheck of b72b977)
+
+- MCL: steps slider 12-16 (default 12), kidnap at steps-5, injection before
+  weighting. Python mirror and live aria agree: 8% gap 1 m, 0% gap 57 m at
+  steps=12 (also passing at 14 and 16).
+- BEECLUST: labels/ring derive from the lamp actually sensed at the current
+  tick; flips only for P3/P4 from the P2 default (P1 no longer backwards).
+- PDE: stopping rate written phi(rho) in prose and both equations; callout
+  corrected (density-dependent collision frequency is the nonlinearity).
+- Buffon: step cap raised to 1364; slider live to 1500 cm (crossings and
+  estimate change; frame times stay at vsync).
+- DWA: slider max 0.55 (every grid point reachable, weights sum to 1);
+  objective comment aligned with code; admissibility limit is the
+  arc-collision distance.
+- DD: active presets disable and sync the sliders including numeric
+  readouts; content half-track corrected to l = 0.15 m (track 0.3 m).

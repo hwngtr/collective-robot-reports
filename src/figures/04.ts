@@ -451,7 +451,6 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
   const n = numberParam(params, 'bee-n', 20)
   const wmax = numberParam(params, 'bee-wmax', 45)
   const phase = stringParam(params, 'lamp-phase', '2')
-  const light = lightFor(phase)
   const compact = Plot.compact(g)
 
   /* The arena is a scaled view of the 150 x 100 model world: the bees run in
@@ -460,10 +459,15 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
   const margin = 14
   const arena = { x: margin, y: 40, w: g.w - margin * 2, h: g.h - 76 }
   const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
+  /* Lamp flips story a relocation from the P2 default: P3/P4 runs start in
+     P2 and flip at mid-run. Labels and the wait ring must show the lamp the
+     robots are actually sensing at this tick, not the final phase. */
+  const flipAt = phase === '3' || phase === '4' ? Math.floor(BEE_TICKS / 2) : undefined
+  const activeLight = lightFor(flipAt !== undefined && ticks < flipAt ? '2' : phase)
   const { robots } = simulateBees(
     BEE_W, BEE_H, n, wmax, phase, ticks,
-    phase === '2' ? undefined : Math.floor(BEE_TICKS / 2),
-    phase === '2' ? undefined : '2',
+    flipAt,
+    flipAt === undefined ? undefined : '2',
   )
   const sx = arena.w / BEE_W
   const sy = arena.h / BEE_H
@@ -506,8 +510,8 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
     const center = clamp(position.x, margin + width / 2, g.w - margin - width / 2)
     drawSegments(g, segments, center - width / 2, 30, S.tick, C.ink)
   }
-  lampLabel(lamps.left, light.left, 'Left')
-  lampLabel(lamps.right, light.right, 'Right')
+  lampLabel(lamps.left, activeLight.left, 'Left')
+  lampLabel(lamps.right, activeLight.right, 'Right')
 
   c.strokeStyle = C.rule
   c.lineWidth = L.hair
@@ -538,8 +542,8 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
     c.fill()
     c.restore()
   }
-  lampMark(lamps.left, light.left)
-  lampMark(lamps.right, light.right)
+  lampMark(lamps.left, activeLight.left)
+  lampMark(lamps.right, activeLight.right)
 
   const ambient = frame.ambient ?? 0
   for (const bee of robots) {
@@ -619,8 +623,8 @@ const drawBeeSeries = (g: FigureCanvas, params: FigureParams, frame: FrameState)
   const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
   const { robots, history } = simulateBees(
     BEE_W, BEE_H, n, wmax, phase, ticks,
-    phase === '2' ? undefined : Math.floor(BEE_TICKS / 2),
-    phase === '2' ? undefined : '2',
+    phase === '3' || phase === '4' ? Math.floor(BEE_TICKS / 2) : undefined,
+    phase === '3' || phase === '4' ? '2' : undefined,
   )
   const maxN = Math.max(10, robots.length)
 

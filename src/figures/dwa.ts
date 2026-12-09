@@ -130,12 +130,13 @@ const rollout = (v: number, w: number): Roll => {
   const heading = Math.max(0, Math.cos(end.th - toGoal))
   /* Admissibility (Fox et al.): brake to rest before contact. Linear
      stopping arc v^2/(2a); rotational stopping arc v|w|/(2 alpha), the arc
-     travelled while w decays to zero at speed v. Both must fit inside the
-     arc-length reach to the closest approach (near + remaining gap), and
-     the horizon arc itself must stay clear. */
+     travelled while w decays to zero at speed v. The binding limit is the
+     arc-collision distance (first contact along the arc); when the horizon
+     stays clear, the closest-approach arc length plus the remaining gap. */
   const brakeLin = (v * v) / (2 * ACC_V)
   const brakeRot = Math.abs(w) > 1e-6 ? (v * Math.abs(w)) / (2 * ACC_W) : 0
-  const reach = near + Math.max(0, clearance)
+  const limit =
+    hit === Number.POSITIVE_INFINITY ? near + Math.max(0, clearance) : hit
   return {
     v,
     w,
@@ -143,11 +144,11 @@ const rollout = (v: number, w: number): Roll => {
     clearance,
     near,
     heading,
-    admissible: hit === Number.POSITIVE_INFINITY && brakeLin <= reach && brakeRot <= reach,
+    admissible: brakeLin <= limit && brakeRot <= limit,
   }
 }
 
-/* J = 0.42 h + w_3 s + (0.58 - w_3) d, the source's shape with the analytic
+/* J = 0.42 heading + w_3 clearance + (0.58 - w_3) speed, the source's shape with the analytic
    cone replaced by the rollouts' own clearance and speed. */
 const score = (roll: Roll, w3: number): number =>
   W_HEADING * roll.heading +
@@ -614,7 +615,7 @@ export const dwaFigure: FigureSpec = {
       id: 'dwa-w3',
       label: 'DWA clearance w_3',
       min: 0.05,
-      max: 0.58,
+      max: 0.55,
       step: 0.05,
       value: 0.45,
       unit: '',

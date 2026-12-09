@@ -47,20 +47,20 @@ export const adaptiveAggregationArticle: Article = {
             'The waiting time saturates: it is half the maximum when the sensed intensity equals $\\sqrt{c}$, and approaches $w_{\\max}$ beyond it.',
         }),
         Block.Paragraph({
-          text: 'On a flat plateau, $\\alpha = 0$. A moving robot therefore obeys pure diffusion, $\\dot{R}_m(t) = B F(t)$. A stopped robot obeys $\\dot{R}_s(t) = 0$. Replace discrete collisions with a macroscopic stopping rate $\\varphi$. Eliminate the stopped density $\\rho_s$ with the waiting-time delay $w(r)$. This gives the Fokker-Planck delay PDE (Lecture 15, p. 28).',
+          text: 'On a flat plateau, $\\alpha = 0$. A moving robot therefore obeys pure diffusion, $\\dot{R}_m(t) = B F(t)$. A stopped robot obeys $\\dot{R}_s(t) = 0$. Replace discrete collisions with a macroscopic stopping rate $\\varphi(\\rho)$, which grows with local moving-robot density $\\rho$: robots stop on collisions, and collision frequency scales with density. That density dependence is the swarm nonlinearity. Eliminate the stopped density $\\rho_s$ with the waiting-time delay $w(r)$. This gives the Fokker-Planck delay PDE (Lecture 15, p. 28).',
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = \\frac{1}{2}B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\varphi + \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi',
+          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = \\frac{1}{2}B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\varphi(\\rho) + \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho)',
           display: true,
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\varphi - \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi',
+          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\varphi(\\rho) - \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi(\\rho)',
           display: true,
         }),
         Block.Callout({
           tone: 'Note',
           title: 'A slide erratum worth knowing (Lecture 15, p. 28)',
-          text: 'The lecture prints the diffusion term without the factor $\\frac{1}{2}$ and treats the stopping rate as constant, which would linearise the PDE: a single robot would still aggregate. Schmickl & Hamann (2011, Eq. 14) keep $\\frac{1}{2}B^2\\nabla^2\\rho$ with a state-dependent rate through $w(R)$; this report follows that form.',
+          text: 'The lecture prints the diffusion term without the factor $\\frac{1}{2}$ and treats the stopping rate as constant. With constant $\\varphi$ the equations above would be linear in $\\rho_m$ and even a single robot would aggregate: it would stop at a rate that never depends on meeting anyone. The swarm nonlinearity is the density dependence: stopping happens on robot-robot collisions, whose frequency scales with local density $\\rho$, so $\\varphi(\\rho)$ grows with crowding, while $w(r)$ only sets how long stopped robots stay stopped (Schmickl & Hamann 2011, Eq. 14).'
         }),
         Block.Paragraph({
           text: "Why does BEECLUST adapt when the environment changes? Because $w(R) \\le w_{\\max}$ is strictly finite. Schmickl, Hamann, Kernbach and colleagues tested 15 Jasmine robots in a $150\\times 100\\text{ cm}$ arena. The test ran four shifting lamp phases over 720 seconds. When the bright lamp turned off, the old cluster dissolved automatically as waiting timers expired. The robots then nucleated a fresh cluster under the newly brightened lamp (Lecture 15, pp. 30-35).",

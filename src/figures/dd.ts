@@ -171,11 +171,35 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   const L = Plot.LINE
   const c = g.ctx
   const r = 0.05
-  const preset = DD_PRESETS[stringParam(params, 'dd-preset', 'custom')]
+  const presetName = stringParam(params, 'dd-preset', 'custom')
+  const preset = DD_PRESETS[presetName]
   const w1 = preset ? preset.right : numberParam(params, 'dd-w1', 6)
   const w2 = preset ? preset.left : numberParam(params, 'dd-w2', 4)
   const l = preset ? 0.15 : numberParam(params, 'dd-l', 0.15)
   const T = preset ? preset.T : numberParam(params, 'dd-T', 3)
+  /* A preset drives the sliders, not vice versa: while one is active the
+     sliders show its values and are disabled, so the plate never displays
+     stale numbers the draw is ignoring. */
+  const presetActive = preset !== undefined
+  const hostEl = g.canvas.closest('figure-view')
+  if (hostEl) {
+    const syncSlider = (id: string, value: number): void => {
+      const input = hostEl.querySelector<HTMLInputElement>(`input[id="${id}"]`)
+      if (!input) return
+      const text = String(value)
+      if (input.value !== text) {
+        input.value = text
+        /* The host refreshes the numeric readout on input events; a bare
+           value set would leave stale numbers beside the synced thumb. */
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      input.disabled = presetActive
+    }
+    syncSlider('dd-w1', w1)
+    syncSlider('dd-w2', w2)
+    syncSlider('dd-l', l)
+    syncSlider('dd-T', T)
+  }
   const vx = (r * (w1 + w2)) / 2
   const om = (r * (w1 - w2)) / (2 * l)
   const finite = Math.abs(om) > 1e-5
