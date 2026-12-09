@@ -535,21 +535,27 @@ ol.prose-list li::marker {
   margin: 0;
 }
 
-/* Inline equations stay inside the measure: a long one scrolls within its
-   own box instead of pushing the whole page sideways on a narrow screen.
-   Bookkeeping spans are 2px wider than the box by construction; real
-   overflow is what scrolls. */
+/* Inline equations keep overflow visible: a clipped inline-block takes
+   its baseline from its bottom margin edge, which floats the equation
+   above the text line. Baseline correctness wins here; long inline
+   equations are contained by max-width plus the small-screen shrink
+   below. Display equations sit on their own line (no baseline to align)
+   and keep the clipped in-place scrolling. */
 katex-math {
   display: inline-block;
   max-width: 100%;
   margin: 0 0.12em;
+  vertical-align: baseline;
+}
+
+.math-display katex-math {
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
   scrollbar-width: none;
 }
 
-katex-math::-webkit-scrollbar {
+.math-display katex-math::-webkit-scrollbar {
   display: none;
 }
 
