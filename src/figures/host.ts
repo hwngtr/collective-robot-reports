@@ -162,6 +162,8 @@ export class FigureViewElement extends HTMLElement {
     }
     this.#mountedId = this.#figureId
     this.#frame = 0
+    this.#tween?.cancel()
+    this.#tween = null
     this.#cancelMotion()
 
     const controls = document.createElement('div')
@@ -270,14 +272,14 @@ export class FigureViewElement extends HTMLElement {
       },
     })
 
-    controls.addEventListener('input', () => {
+    const onControl = () => {
       this.#cancelMotion()
+      const target = frames?.[this.#frame]
+      if (target) this.#displayT = target.t
       this.#figure?.redraw()
-    })
-    controls.addEventListener('change', () => {
-      this.#cancelMotion()
-      this.#figure?.redraw()
-    })
+    }
+    controls.addEventListener('input', onControl)
+    controls.addEventListener('change', onControl)
 
     const parts: Array<HTMLElement> = []
     if (!this.#compact && spec.controls.length > 0) parts.push(controls)
@@ -313,7 +315,6 @@ export class FigureViewElement extends HTMLElement {
         this.#motion = requestAnimationFrame(tick)
       } else {
         this.#displayT = target
-        Plot.setLabelAlpha(1)
         this.#motion = 0
         this.#figure?.redraw()
       }
@@ -326,7 +327,6 @@ export class FigureViewElement extends HTMLElement {
       cancelAnimationFrame(this.#motion)
       this.#motion = 0
     }
-    Plot.setLabelAlpha(1)
   }
 
   #syncStory(

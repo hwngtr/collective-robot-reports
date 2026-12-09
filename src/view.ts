@@ -17,7 +17,10 @@ const numeral = (value: number): string => String(value).padStart(2, '0')
 const figureCount = (article: Article): number =>
   article.sections.reduce(
     (total, section) =>
-      total + section.blocks.filter((block) => Block.guards.Figure(block)).length,
+      total +
+      section.blocks.filter(
+        (block) => Block.guards.Figure(block) || Block.guards.FormulaPlot(block),
+      ).length,
     0,
   )
 
@@ -106,7 +109,9 @@ const indexView = (h: HtmlBuilder<Message>): Html =>
                         [h.Class('index-body')],
                         [
                           h.span([h.Class('index-link-title')], [article.title]),
-                          h.span([h.Class('index-dek')], [article.subtitle]),
+                          h.span([h.Class('index-dek'), h.Title(article.subtitle)], [
+                            article.subtitle,
+                          ]),
                         ],
                       ),
                       h.span([h.Class('index-time')], [`${article.readMinutes} min`]),

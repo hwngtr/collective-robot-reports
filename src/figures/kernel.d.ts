@@ -44,16 +44,6 @@ export type TextOptions = Readonly<{
   font?: string
 }>
 
-export type TagOptions = Readonly<{
-  text: string
-  at: readonly [number, number]
-  side?: 'right' | 'left' | 'above' | 'below' | 'center'
-  color?: string
-  size?: number
-  pip?: number
-  project: Projection
-}>
-
 export type FitOptions = Readonly<{
   box?: Box
   x: readonly [number, number]
@@ -129,8 +119,6 @@ export const Plot: Readonly<{
   SIZE: Readonly<{ tick: number; label: number; claim: number; title: number; min: number }>
   LINE: Readonly<{ hair: number; guide: number; data: number }>
   FONT: string
-  labelAlpha: number
-  setLabelAlpha: (value: number) => void
   SERIF: string
   MONO: string
   reducedMotion: () => boolean
@@ -138,7 +126,6 @@ export const Plot: Readonly<{
   tween: (options: TweenOptions) => TweenHandle
   figure: (canvas: HTMLCanvasElement, options: FigureOptions) => FigureHandle
   text: (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, options?: TextOptions) => number
-  tag: (g: FigureContext, options: TagOptions) => Readonly<{ left: number; top: number; width: number; height: number }>
   compact: (g: FigureContext) => boolean
   place: (
     g: FigureContext,

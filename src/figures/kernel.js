@@ -29,12 +29,6 @@
   /* Nothing below 12px may ever be set: the harness fails a build on it. */
   Plot.SIZE = { tick: 12, label: 13, claim: 14, title: 15, min: 12 };
   Plot.LINE = { hair: 1, guide: 1.5, data: 2.5 };
-  /* Annotation alpha, driven by the host while a frame tween runs: text and
-     leaders fade out so a label never travels through a moving mark. */
-  Plot.labelAlpha = 1;
-  Plot.setLabelAlpha = function (value) {
-    Plot.labelAlpha = value;
-  };
   Plot.FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   /* The editorial voice for figure labels and notes, paired with the sans
      chrome. System faces only: the reports must work offline. */
@@ -175,7 +169,6 @@
     var weight = o.weight || 500;
     var width;
     ctx.save();
-    ctx.globalAlpha = Plot.labelAlpha;
     ctx.font = weight + ' ' + size + 'px ' + (o.font || Plot.FONT);
     ctx.fillStyle = o.color || Plot.COLOR.muted;
     ctx.textAlign = o.align || 'left';
@@ -193,70 +186,6 @@
     var w = ctx.measureText(str).width;
     ctx.restore();
     return w;
-  };
-
-  /* ---- Direct annotation ------------------------------------------------ */
-
-  /* tag(g, { text, at:[wx,wy], side:'right'|'left'|'above'|'below',
-   *          color, size, project }) -> draws a claim marker plus a leader.
-   *
-   * `project` is optional; with it, `at` is in world coordinates. Without it,
-   * `at` is already in CSS px. The label is kept inside the canvas; the leader
-   * is drawn only when the gap is large enough to read as a leader and not as
-   * a stray line. */
-  Plot.tag = function (g, o) {
-    var ctx = g.ctx;
-    var size = Math.max(Plot.SIZE.min, o.size || Plot.SIZE.claim);
-    var color = o.color || Plot.COLOR.muted;
-    var ax = o.project ? o.project.x(o.at[0]) : o.at[0];
-    var ay = o.project ? o.project.y(o.at[1]) : o.at[1];
-    var gap = o.gap == null ? 7 : o.gap;
-    var text = o.text;
-    var tw = Plot.measure(ctx, text, size, 600);
-    var th = size + 4;
-    var side = o.side || 'right';
-    var tx = ax, ty = ay, align = 'left';
-
-    if (side === 'right') { tx = ax + gap; ty = ay; }
-    else if (side === 'left') { tx = ax - gap; ty = ay; align = 'right'; }
-    else if (side === 'above') { tx = ax; ty = ay - gap - th / 2; align = 'center'; }
-    else { tx = ax; ty = ay + gap + th / 2; align = 'center'; }
-
-    var left = align === 'right' ? tx - tw : align === 'center' ? tx - tw / 2 : tx;
-    if (left + tw > g.w - 4) { tx -= (left + tw) - (g.w - 4); left = tx; }
-    if (left < 4) {
-      var shift = 4 - left;
-      tx += shift;
-      left = 4;
-    }
-    ty = Math.max(th / 2 + 3, Math.min(g.h - th / 2 - 3, ty));
-
-    /* Anchor pip, then leader, then label. A pip is always drawn so the reader
-     * knows exactly which point the sentence is about. */
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(ax, ay, o.pip == null ? 3.2 : o.pip, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Plot.LINE.hair;
-    ctx.globalAlpha = 0.55 * Plot.labelAlpha;
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    if (align === 'center') {
-      ctx.lineTo(tx, ty + (side === 'above' ? th / 2 : -th / 2) * 1.0);
-    } else {
-      ctx.lineTo(left + (align === 'right' ? tw : 0), ty);
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.restore();
-
-    Plot.text(ctx, text, tx, ty, {
-      size: size, weight: 600, color: color, align: align
-    });
-    return { left: left, top: ty - th / 2, width: tw, height: th };
   };
 
   /* compact(g): true on a phone-width plate. Figures drop secondary labels
@@ -301,6 +230,9 @@
       var tw = ctx.measureText(entry.text).width;
       ctx.restore();
       var th = size * 1.25;
+      /* Wider than the frame: no slot can hold it, so drop the entry
+         instead of letting the fallback run it past the frame edge. */
+      if (tw > frame.right - frame.left - 4) return;
       var px = o.project.x(entry.at[0]);
       var py = o.project.y(entry.at[1]);
       var sides = [entry.prefer || 'right', 'right', 'above', 'below', 'left'];
@@ -326,7 +258,7 @@
       ctx.save();
       ctx.strokeStyle = entry.color || Plot.COLOR.muted;
       ctx.lineWidth = Plot.LINE.hair;
-      ctx.globalAlpha = 0.5 * Plot.labelAlpha;
+      ctx.globalAlpha = 0.5;
       ctx.beginPath();
       ctx.moveTo(
         Math.max(chosen.left, Math.min(chosen.left + chosen.width, px)),

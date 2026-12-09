@@ -424,11 +424,45 @@ ol.prose-list li::marker {
   border-left: 1px solid var(--rule);
 }
 
+.math-display .katex-display {
+  margin: 0;
+}
+
+/* Inline equations stay inside the measure: a long one scrolls within its
+   own box instead of pushing the whole page sideways on a narrow screen.
+   Bookkeeping spans are 2px wider than the box by construction; real
+   overflow is what scrolls. */
 katex-math {
   display: inline-block;
   max-width: 100%;
   margin: 0 0.12em;
+  overflow-x: auto;
+  overflow-y: hidden;
   white-space: nowrap;
+  scrollbar-width: none;
+}
+
+katex-math::-webkit-scrollbar {
+  display: none;
+}
+
+/* Under 40rem equations shrink toward the measure instead of scrolling.
+   Inline wrappers take 0.85em (KaTeX's internal 1.21em then lands near body
+   size); display blocks reset the wrapper to 1em and set the equation
+   itself to 0.87em of body. The longest display equations still scroll
+   inside their box, which is the containment above; the rest fit whole. */
+@media (max-width: 40rem) {
+  katex-math {
+    font-size: 0.85em;
+  }
+
+  .math katex-math {
+    font-size: 1em;
+  }
+
+  .math .katex-display .katex {
+    font-size: 0.87em;
+  }
 }
 
 /* Callouts: the left rule carries the tone. Note is the accent, caution is
@@ -487,9 +521,14 @@ figure-view {
   border-bottom: 1px solid var(--rule);
 }
 
+/* Controls wrap as one row: on a narrow screen the readout drops under the
+   track instead of the row pushing the page wide (a long label, the 8.5rem
+   track and the tabular readout exceed a 320px plate together). */
 .figure-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
   gap: 0.5rem;
   margin: 0;
   color: var(--muted);
@@ -502,6 +541,8 @@ figure-view {
    control the figures actually have. */
 .figure-control input[type='range'] {
   appearance: none;
+  flex-shrink: 1;
+  min-width: 0;
   width: 8.5rem;
   height: 14px;
   margin: 0;
@@ -521,7 +562,7 @@ figure-view {
   margin-top: -4px;
   background: var(--ink);
   border: 0;
-  border-radius: 1px;
+  border-radius: 0;
   transition: background 120ms var(--ease);
 }
 
@@ -540,7 +581,7 @@ figure-view {
   height: 9px;
   background: var(--ink);
   border: 0;
-  border-radius: 1px;
+  border-radius: 0;
 }
 
 .figure-control output {
@@ -635,7 +676,7 @@ figure-view {
   color: var(--ink);
   background: var(--ground);
   border: 1px solid var(--rule-strong);
-  border-radius: 2px;
+  border-radius: 0;
   font: inherit;
   line-height: 1;
   cursor: pointer;
@@ -823,6 +864,8 @@ figure-view {
   font-family: var(--font-mono);
   font-size: var(--text-small);
   color: var(--ink);
+  /* a long unbroken slug typed as a URL must wrap, not widen the page */
+  overflow-wrap: anywhere;
 }
 
 .not-found-link {

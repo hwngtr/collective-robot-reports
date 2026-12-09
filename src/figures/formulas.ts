@@ -28,8 +28,6 @@ type FunctionPlot = Readonly<{
   ySymbol: string
 }>
 
-const NOTE = '#787168'
-
 const fmt = (value: number): string => {
   if (Math.abs(value) >= 10) return value.toFixed(0)
   const rounded = Math.round(value * 100) / 100
@@ -126,7 +124,7 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
   Plot.text(ctx, spec.xSymbol, left + w, top + h + 24, {
     size: Plot.SIZE.tick,
     weight: 300,
-    color: NOTE,
+    color: Plot.COLOR.tick,
     align: 'right',
     baseline: 'top',
     font: Plot.SERIF,
@@ -134,7 +132,7 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
   Plot.text(ctx, spec.ySymbol, left, top - 8, {
     size: Plot.SIZE.tick,
     weight: 300,
-    color: NOTE,
+    color: Plot.COLOR.tick,
     align: 'left',
     baseline: 'bottom',
     font: Plot.SERIF,
@@ -174,13 +172,15 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
       const at = curve.labelAt ?? x0 + span * 0.78
       const y = curve.f(at)
       if (Number.isFinite(y)) {
-        const above = sy(y) - top > 16
+        const syY = sy(y)
+        const above = syY - top > 19
         ctx.save()
         ctx.font = '600 ' + Plot.SIZE.tick + 'px ' + Plot.SERIF
         const width = ctx.measureText(curve.label).width
         ctx.restore()
         const lx = Math.max(left + width / 2 + 4, Math.min(left + w - width / 2 - 4, sx(at)))
-        Plot.text(ctx, curve.label, lx, sy(y) + (above ? -7 : 14), {
+        const ly = above ? Math.max(syY - 7, top + 14) : Math.min(syY + 14, top + h - 14)
+        Plot.text(ctx, curve.label, lx, ly, {
           size: Plot.SIZE.tick,
           weight: 600,
           color: curve.color,
@@ -204,11 +204,12 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
     ctx.arc(px, py, 3, 0, Math.PI * 2)
     ctx.fill()
 
-    const above = py - top > 18
+    const above = py - top > 20
     ctx.font = '600 ' + Plot.SIZE.tick + 'px ' + Plot.SERIF
     const width = ctx.measureText(mark.label).width
     const tx = Math.max(left + width / 2 + 4, Math.min(left + w - width / 2 - 4, px))
-    Plot.text(ctx, mark.label, tx, py + (above ? -8 : 10), {
+    const ty = above ? Math.max(py - 8, top + 14) : Math.min(py + 10, top + h - 14)
+    Plot.text(ctx, mark.label, tx, ty, {
       size: Plot.SIZE.tick,
       weight: 600,
       color: Plot.COLOR.ink,
@@ -244,7 +245,7 @@ export const formulaFigures: ReadonlyArray<FigureSpec> = [
     'Left and right wheel speeds, normalized by forward speed, against the normalized turn rate.',
     {
       domain: [-1, 1],
-      yDomain: [-0.2, 1.2],
+      yDomain: [-0.2, 1.8],
       curves: [
         { f: (x) => 1 + x, color: Plot.COLOR.system, label: 'right', labelAt: 0.62 },
         { f: (x) => 1 - x, color: Plot.COLOR.counter, label: 'left', labelAt: -0.62 },
@@ -344,7 +345,7 @@ export const formulaFigures: ReadonlyArray<FigureSpec> = [
           f: (s) => 4 * (1.0 * sinPi(s) - 0.5) * (s - 0.5),
           color: Plot.COLOR.system,
           label: 'Δs',
-          labelAt: 0.18,
+          labelAt: 0.32,
         },
       ],
       marks: [
