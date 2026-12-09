@@ -600,6 +600,13 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
       }
     })
     c.stroke()
+    if (frame.ambient && !dash) {
+      c.globalAlpha = 0.8
+      c.strokeStyle = C.ink
+      c.setLineDash([2, 10])
+      c.lineDashOffset = -frame.ambient * 42
+      c.stroke()
+    }
     c.restore()
   }
 
@@ -637,6 +644,16 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
     c.beginPath()
     c.arc(p.x(tip[0]), p.y(tip[1]), 3.5, 0, Math.PI * 2)
     c.fill()
+    if (frame.ambient) {
+      c.save()
+      c.globalAlpha = 0.55
+      c.strokeStyle = descent.atGoal ? C.reference : C.counter
+      c.lineWidth = L.hair
+      c.beginPath()
+      c.arc(p.x(tip[0]), p.y(tip[1]), 7 + Math.sin(frame.ambient * 3.2) * 1.6, 0, Math.PI * 2)
+      c.stroke()
+      c.restore()
+    }
     avoid.push({ left: p.x(tip[0]) - 6, top: p.y(tip[1]) - 6, width: 12, height: 12 })
   }
 

@@ -11,7 +11,7 @@ import { view as pageView } from './view'
 
 // MODEL
 
-export const Model = Schema.Struct({ route: AppRoute })
+export const Model = Schema.Struct({ route: AppRoute, theme: Schema.Literals(['dark', 'light']) })
 export type Model = typeof Model.Type
 
 // COMMAND
@@ -45,6 +45,52 @@ export const ScrollToTop = Command.define('ScrollToTop', {
     ),
 })
 
+/* Persisting the theme is a side effect, so it rides a Command like every
+   other effect: flip the attribute, store the choice, retarget the browser
+   chrome colour, and tell any mounted figures to repaint in the other
+   palette. */
+export const SetTheme = Command.define('SetTheme', {
+  args: { theme: Schema.Literals(['dark', 'light']) },
+  messages: [Message.CompletedSetTheme],
+  execute: ({ theme }) =>
+    Effect.map(
+      Effect.sync(() => {
+        const flip = () => {
+          document.documentElement.dataset.theme = theme
+          try {
+            localStorage.setItem('collective-robot-theme', theme)
+          } catch {
+            /* Private mode: the toggle still works for this session. */
+          }
+          document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute('content', theme === 'dark' ? '#000000' : '#FEFEFA')
+          window.dispatchEvent(new CustomEvent('collective-robot:theme'))
+        }
+        const app = document.querySelector('.app')
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (app instanceof HTMLElement && !reduce) {
+          /* Occasional action, purpose: prevent a jarring change. A 200ms
+             opacity dip hides the instant the ground inverts. */
+          const from = Number.parseFloat(window.getComputedStyle(app).opacity)
+          app.getAnimations().forEach((animation) => animation.cancel())
+          app.animate(
+            [
+              { opacity: Number.isFinite(from) ? from : 1 },
+              { opacity: 0.3, offset: 0.5 },
+              { opacity: 1 },
+            ],
+            { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          )
+          window.setTimeout(flip, 100)
+        } else {
+          flip()
+        }
+      }),
+      () => Message.CompletedSetTheme(),
+    ),
+})
+
 /* True for a move between reports (or to the index); a hash that only names
    an element inside the current page is not a page change. */
 const isReportRoute = (route: AppRoute): boolean =>
@@ -66,20 +112,28 @@ export const update = (model: Model, message: Message): Update.Return<Model, Mes
       const route = parseHash(Option.getOrElse(url.hash, () => ''))
       const moved = routeHash(route) !== routeHash(model.route) && isReportRoute(route)
       return {
-        model: { route },
+        model: { route, theme: model.theme },
         commands: moved ? [ScrollToTop({})] : [],
       }
     },
     CompletedPushUrl: () => ({ model }),
     CompletedOpenExternal: () => ({ model }),
     CompletedScrollToTop: () => ({ model }),
+    CompletedSetTheme: () => ({ model }),
+    ToggledTheme: () => {
+      const theme = model.theme === 'dark' ? 'light' : 'dark'
+      return { model: { ...model, theme }, commands: [SetTheme({ theme })] }
+    },
   })
 
 // INIT
 
 export const init: Runtime.RoutingApplicationInit<Model, Message> = (url) => ({
-  model: { route: parseHash(Option.getOrElse(url.hash, () => '')) },
+  model: {
+    route: parseHash(Option.getOrElse(url.hash, () => '')),
+    theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+  },
 })
 
 export const view = (model: Model, h: HtmlBuilder<Message>): Document =>
-  pageView(model.route, h)
+  pageView(model.route, model.theme, h)

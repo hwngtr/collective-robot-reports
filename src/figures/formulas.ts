@@ -34,7 +34,11 @@ const fmt = (value: number): string => {
   return String(rounded)
 }
 
-const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
+const drawFunction = (
+  g: FigureCanvas,
+  spec: FunctionPlot,
+  frame?: Readonly<{ ambient?: number }>,
+): void => {
   const ctx = g.ctx
   const left = 46
   const right = 18
@@ -146,7 +150,9 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
   spec.curves.forEach((curve) => {
     ctx.strokeStyle = curve.color
     ctx.lineWidth = Plot.LINE.data
-    ctx.setLineDash(curve.dash ? [...curve.dash] : [])
+    const ambient = frame?.ambient ?? 0
+    ctx.setLineDash(curve.dash ? [...curve.dash] : ambient > 0 ? [7, 6] : [])
+    ctx.lineDashOffset = -ambient * 30
     ctx.beginPath()
     let pen = false
     for (let i = 0; i <= 240; i++) {
@@ -233,7 +239,7 @@ const plot = (
   summary,
   controls: [],
   height: () => 176,
-  draw: (g) => drawFunction(g, spec),
+  draw: (g, _params, frame) => drawFunction(g, spec, frame),
 })
 
 const sinPi = (s: number): number => Math.sin(Math.PI * s)

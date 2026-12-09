@@ -249,11 +249,13 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
     color: string,
     width: number,
     dash?: ReadonlyArray<number>,
+    flow?: number,
   ): void => {
     c.save()
     c.strokeStyle = color
     c.lineWidth = width
     c.setLineDash(dash ? [...dash] : [])
+    c.lineDashOffset = flow ?? 0
     c.beginPath()
     points.forEach((point, index) => {
       if (index) {
@@ -272,6 +274,15 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
     C.system,
     L.data,
   )
+  if (frame.ambient) {
+    line(
+      drawn.map((pose): readonly [number, number] => [pose.x, pose.y]),
+      C.ink,
+      L.data,
+      [2, 12],
+      -frame.ambient * 42,
+    )
+  }
   avoid.push(...pathBoxes(p, drawn, 4))
 
   /* The axle ray is a guide: hairline rule, dashed. It runs through both
@@ -303,8 +314,18 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   if (near) {
     c.fillStyle = C.counter
     c.beginPath()
-    c.arc(p.x(0), p.y(D), 4, 0, Math.PI * 2)
+    c.arc(p.x(0), p.y(D), 4 + (frame.ambient ? Math.sin(frame.ambient * 3) * 1.1 : 0), 0, Math.PI * 2)
     c.fill()
+    if (frame.ambient) {
+      c.save()
+      c.globalAlpha = 0.55
+      c.strokeStyle = C.counter
+      c.lineWidth = L.hair
+      c.beginPath()
+      c.arc(p.x(0), p.y(D), 8.5 + Math.sin(frame.ambient * 3) * 1.8, 0, Math.PI * 2)
+      c.stroke()
+      c.restore()
+    }
     avoid.push({ left: p.x(0) - 9, top: p.y(D) - 9, width: 18, height: 18 })
   }
 

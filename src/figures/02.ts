@@ -610,9 +610,11 @@ const drawBanana = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
   c.rect(F.left, F.top, F.right - F.left, F.bottom - F.top)
   c.clip()
   c.fillStyle = Plot.tint(C.tick, 0.5, 0.45)
-  samples.forEach((q) => {
+  const ambient = frame.ambient ?? 0
+  samples.forEach((q, i) => {
+    const shimmer = ambient > 0 ? Math.sin(ambient * 2 + i * 0.7) * 1.3 : 0
     c.beginPath()
-    c.arc(p.x(q[0]), p.y(q[1]), 1.8, 0, Math.PI * 2)
+    c.arc(p.x(q[0]) + shimmer, p.y(q[1]) + shimmer * 0.6, 1.8, 0, Math.PI * 2)
     c.fill()
   })
   c.restore()

@@ -518,9 +518,12 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
   lampMark(lamps.left)
   lampMark(lamps.right)
 
+  const ambient = frame.ambient ?? 0
   for (const bee of robots) {
-    const x = arena.x + bee.x * sx
-    const y = arena.y + bee.y * sy
+    const wiggleX = ambient > 0 ? Math.sin(ambient * 2.6 + bee.x * 37 + bee.y * 17) * 1.6 : 0
+    const wiggleY = ambient > 0 ? Math.cos(ambient * 2.2 + bee.x * 23 + bee.y * 31) * 1.4 : 0
+    const x = arena.x + bee.x * sx + wiggleX
+    const y = arena.y + bee.y * sy + wiggleY
     if (bee.wait > 0) {
       c.beginPath()
       c.arc(x, y, 4.5, 0, TAU)

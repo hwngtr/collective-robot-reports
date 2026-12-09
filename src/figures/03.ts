@@ -128,6 +128,7 @@ const strokePath = (
   color: string,
   width: number,
   dash?: ReadonlyArray<number>,
+  ambient = 0,
 ): void => {
   c.save()
   c.strokeStyle = color
@@ -139,6 +140,13 @@ const strokePath = (
     else c.moveTo(x, y)
   })
   c.stroke()
+  if (ambient > 0 && !dash) {
+    c.globalAlpha = 0.8
+    c.strokeStyle = Plot.COLOR.ink
+    c.setLineDash([2, 10])
+    c.lineDashOffset = -ambient * 42
+    c.stroke()
+  }
   c.restore()
 }
 
@@ -541,10 +549,21 @@ const drawPhase = (g: FigureCanvas, params: FigureParams, frame: FrameState): vo
   c.moveTo(F.left, Math.round(p.y(phi)) + 0.5)
   c.lineTo(F.right, Math.round(p.y(phi)) + 0.5)
   c.stroke()
+  const cursorPulse = frame.ambient ? Math.sin(frame.ambient * 3) * 0.9 : 0
   c.fillStyle = C.system
   c.beginPath()
-  c.arc(F.left, p.y(phi), 2.5, 0, Math.PI * 2)
+  c.arc(F.left, p.y(phi), 2.5 + cursorPulse, 0, Math.PI * 2)
   c.fill()
+  if (frame.ambient) {
+    c.save()
+    c.globalAlpha = 0.5
+    c.strokeStyle = C.system
+    c.lineWidth = 1
+    c.beginPath()
+    c.arc(F.left, p.y(phi), 6.5 + cursorPulse * 1.6, 0, Math.PI * 2)
+    c.stroke()
+    c.restore()
+  }
   c.restore()
 
   type Equilibrium = Readonly<{ s: number; state: 'stable' | 'unstable' | 'absorbing' }>
@@ -712,6 +731,8 @@ const drawTraj = (g: FigureCanvas, params: FigureParams, frame: FrameState): voi
       path.slice(0, shown),
       run === 0 ? C.system : Plot.tint(C.system, 0.3, 0.45),
       run === 0 ? L.data : Math.max(2, L.data - 0.5),
+      undefined,
+      frame.ambient ?? 0,
     )
   })
 
@@ -993,6 +1014,7 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
     points: ReadonlyArray<Point>,
     color: string,
     dash?: ReadonlyArray<number>,
+    ambient = 0,
   ): void => {
     strokePath(
       c,
@@ -1000,9 +1022,10 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
       color,
       L.data,
       dash,
+      ambient,
     )
   }
-  drawWalk(v1, C.system)
+  drawWalk(v1, C.system, undefined, frame.ambient ?? 0)
   drawWalk(v2, C.counter, [6, 4])
 
   visible.forEach((hit) => {

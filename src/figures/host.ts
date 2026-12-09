@@ -94,6 +94,18 @@ export class FigureViewElement extends HTMLElement {
   #displayT = 0
   #motion = 0
   #reveal = 1
+  #onThemeChange = () => {
+    this.#figure?.redraw()
+    this.#updateAmbientLoop()
+  }
+  #ambient = 0
+  #ambientRaf = 0
+  #ambientLastTick = 0
+  #ambientLastPaint = 0
+  #ambientVisible = false
+  #ambientObserver: IntersectionObserver | null = null
+  #motionQuery: MediaQueryList | null = null
+  #dipTimer = 0
 
   get figureId(): string {
     return this.#figureId
@@ -139,10 +151,21 @@ export class FigureViewElement extends HTMLElement {
   }
 
   connectedCallback() {
+    window.addEventListener('collective-robot:theme', this.#onThemeChange)
+    this.#motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    this.#motionQuery.addEventListener('change', this.#onThemeChange)
     this.#mount()
   }
 
   disconnectedCallback() {
+    window.removeEventListener('collective-robot:theme', this.#onThemeChange)
+    this.#motionQuery?.removeEventListener('change', this.#onThemeChange)
+    this.#motionQuery = null
+    this.#ambientObserver?.disconnect()
+    this.#ambientObserver = null
+    this.#stopAmbientLoop()
+    this.#ambientVisible = false
+    window.clearTimeout(this.#dipTimer)
     this.#cancelMotion()
     this.replaceChildren()
     this.#mountedId = ''
@@ -220,6 +243,7 @@ export class FigureViewElement extends HTMLElement {
           this.#displayT = target.t
           this.#figure?.redraw()
         } else {
+          this.#dipCanvas()
           this.#animateTo(target.t)
         }
       }
@@ -239,7 +263,11 @@ export class FigureViewElement extends HTMLElement {
 
     const frameState = () => {
       const frames = this.#compact ? undefined : spec.frames
-      return { index: this.#frame, t: this.#displayT }
+      return {
+        index: this.#frame,
+        t: this.#displayT,
+        ambient: document.documentElement.dataset.theme === 'dark' ? this.#ambient : 0,
+      }
     }
 
     this.#figure = Plot.figure(canvas, {
@@ -252,6 +280,21 @@ export class FigureViewElement extends HTMLElement {
           frameState(),
         ),
     })
+
+    this.#ambientObserver?.disconnect()
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.#ambientObserver = new IntersectionObserver(
+        (entries) => {
+          this.#ambientVisible = entries.some((entry) => entry.isIntersecting)
+          this.#updateAmbientLoop()
+        },
+        { threshold: 0.05 },
+      )
+      this.#ambientObserver.observe(canvas)
+    } else {
+      this.#ambientVisible = true
+    }
+    this.#updateAmbientLoop()
 
     if (typeof document !== 'undefined' && document.fonts) {
       void document.fonts.ready.then(() => {
@@ -316,6 +359,67 @@ export class FigureViewElement extends HTMLElement {
       }
     }
     this.#motion = requestAnimationFrame(tick)
+  }
+
+  /* Dark-mode ambient life: a visible figure in the dark theme breathes at
+     30fps so mechanism motion (flowing dashes, shimmering samples) can run.
+     Light mode, reduced motion, off-screen, and hidden tabs never tick. */
+  #ambientWanted(): boolean {
+    return (
+      document.documentElement.dataset.theme === 'dark' &&
+      !Plot.reducedMotion() &&
+      this.#ambientVisible &&
+      !document.hidden &&
+      this.#figure !== null
+    )
+  }
+
+  #updateAmbientLoop(): void {
+    if (this.#ambientWanted()) {
+      if (this.#ambientRaf === 0) {
+        this.#ambientLastTick = 0
+        this.#ambientLastPaint = 0
+        this.#ambientRaf = requestAnimationFrame(this.#tickAmbient)
+      }
+    } else {
+      this.#stopAmbientLoop()
+    }
+  }
+
+  #stopAmbientLoop(): void {
+    if (this.#ambientRaf !== 0) {
+      cancelAnimationFrame(this.#ambientRaf)
+      this.#ambientRaf = 0
+    }
+    this.#ambientLastTick = 0
+    this.#ambientLastPaint = 0
+  }
+
+  #tickAmbient = (now: number): void => {
+    this.#ambientRaf = 0
+    if (!this.#ambientWanted() || !this.isConnected) {
+      return
+    }
+    if (this.#ambientLastTick !== 0) {
+      this.#ambient += Math.min(100, now - this.#ambientLastTick) / 1000
+    }
+    this.#ambientLastTick = now
+    if (now - this.#ambientLastPaint >= 33) {
+      this.#ambientLastPaint = now
+      this.#figure?.redraw()
+    }
+    this.#ambientRaf = requestAnimationFrame(this.#tickAmbient)
+  }
+
+  /* Pointer steps pulse the plate while the tween runs; keyboard steps
+     land instant with no pulse. Dark theme only. */
+  #dipCanvas(): void {
+    if (document.documentElement.dataset.theme !== 'dark' || Plot.reducedMotion()) return
+    const canvas = this.querySelector('canvas')
+    if (!canvas) return
+    canvas.classList.add('fig-dip')
+    window.clearTimeout(this.#dipTimer)
+    this.#dipTimer = window.setTimeout(() => canvas.classList.remove('fig-dip'), 90)
   }
 
   #cancelMotion(): void {

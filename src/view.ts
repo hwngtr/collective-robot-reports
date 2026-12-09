@@ -30,7 +30,7 @@ const articleNumber = (article: Article): number =>
 
 /* MASTHEAD */
 
-const mastheadView = (route: AppRoute, h: HtmlBuilder<Message>): Html =>
+const mastheadView = (route: AppRoute, theme: 'dark' | 'light', h: HtmlBuilder<Message>): Html =>
   h.header(
     [h.Class('masthead')],
     [
@@ -44,6 +44,15 @@ const mastheadView = (route: AppRoute, h: HtmlBuilder<Message>): Html =>
               ...(AppRoute.guards.Home(route) ? [h.AriaCurrent('page')] : []),
             ],
             [SITE_NAME],
+          ),
+          h.button(
+            [
+              h.Class('theme-toggle'),
+              h.Type('button'),
+              h.OnClick(Message.ToggledTheme()),
+              h.AriaLabel(theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'),
+            ],
+            [theme === 'dark' ? 'Light' : 'Dark'],
           ),
         ],
       ),
@@ -298,7 +307,7 @@ const blockView = (block: Block, h: HtmlBuilder<Message>): Html =>
 
 /* PAGE */
 
-export const view = (route: AppRoute, h: HtmlBuilder<Message>): Document => {
+export const view = (route: AppRoute, theme: 'dark' | 'light', h: HtmlBuilder<Message>): Document => {
   const page = AppRoute.match(route, {
     Home: () => indexView(h),
     Article: ({ slug }) =>
@@ -324,7 +333,7 @@ export const view = (route: AppRoute, h: HtmlBuilder<Message>): Document => {
       [h.Class('app')],
       [
         h.a([h.Class('skip-link'), h.Href('#main-content')], ['Skip to content']),
-        mastheadView(route, h),
+        mastheadView(route, theme, h),
         h.main([h.Id('main-content'), h.Tabindex(-1), h.Class('main shell')], [page]),
       ],
     ),

@@ -14,7 +14,7 @@
   var Plot = {};
 
   /* ---- Semantic colour roles, constant across all four articles ---- */
-  Plot.COLOR = {
+  Plot.COLOR_LIGHT = {
     system: '#1d4ed8',    /* the thing under study: robot, particles, drift. solid + filled */
     counter: '#c2410c',   /* the failure or counterforce: trap, dark shelter, error. dashed */
     reference: '#0f766e', /* the successful alternative or ground truth: Wavefront, light, true pose. hollow */
@@ -24,6 +24,33 @@
     rule: '#c8c5ba',      /* axis lines */
     grid: '#f0efe9',      /* grid lines */
     paper: '#ffffff'
+  };
+
+  /* The same roles relit for black: saturated, luminous versions of the
+     light hues over the Institute ground. Shape still carries the role
+     (solid, dashed, hollow); colour only stops shouting. */
+  Plot.COLOR_DARK = {
+    system: '#38bdf8',
+    counter: '#fb923c',
+    reference: '#2dd4bf',
+    ink: '#f1efe8',
+    muted: '#a8a59b',
+    tick: '#8f8c82',
+    rule: '#2e2e2e',
+    grid: '#161616',
+    paper: '#000000'
+  };
+
+  Plot.COLOR = Plot.COLOR_LIGHT;
+
+  Plot.isDark = function () {
+    return !!(global.document && global.document.documentElement &&
+      global.document.documentElement.dataset &&
+      global.document.documentElement.dataset.theme === 'dark');
+  };
+
+  Plot.applyTheme = function () {
+    Plot.COLOR = Plot.isDark() ? Plot.COLOR_DARK : Plot.COLOR_LIGHT;
   };
 
   /* Nothing below 12px may ever be set: the harness fails a build on it. */
@@ -108,7 +135,39 @@
       var g = { ctx: ctx, w: size.w, h: size.h, dpr: dpr, canvas: canvas };
       lastWidth = size.w;
       lastHeight = size.h;
+      Plot.applyTheme();
+      if (Plot.isDark()) {
+        /* Plate texture: a faint dot field under the data, graph paper for
+           the black stage. One batched path, one fill. */
+        ctx.save();
+        ctx.fillStyle = 'rgba(241,239,232,0.055)';
+        ctx.beginPath();
+        for (var dx = 11; dx < size.w; dx += 22) {
+          for (var dy = 11; dy < size.h; dy += 22) ctx.rect(dx, dy, 1.4, 1.4);
+        }
+        ctx.fill();
+        ctx.restore();
+      }
       if (drawFn) drawFn(g);
+      if (Plot.isDark()) {
+        /* Luminosity pass: the finished frame, blurred and screen-blended
+           over itself, so saturated strokes halo on black. Then the edges
+           sink under a vignette. */
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.32;
+        if ('filter' in ctx) ctx.filter = 'blur(6px) saturate(1.25)';
+        try { ctx.drawImage(canvas, 0, 0); } catch (e) { /* self-draw denied: the static frame stands */ }
+        ctx.restore();
+        var vg = ctx.createRadialGradient(
+          size.w / 2, size.h / 2, Math.min(size.w, size.h) * 0.42,
+          size.w / 2, size.h / 2, Math.max(size.w, size.h) * 0.72);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, size.w, size.h);
+      }
     }
 
     var api = {

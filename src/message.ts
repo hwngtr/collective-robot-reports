@@ -8,6 +8,8 @@ export const Message = defineMessageUnion({
   CompletedPushUrl: {},
   CompletedOpenExternal: {},
   CompletedScrollToTop: {},
+  ToggledTheme: {},
+  CompletedSetTheme: {},
 })
 
 export type Message = typeof Message.Type

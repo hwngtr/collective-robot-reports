@@ -43,7 +43,13 @@ export type FigureFrame = Readonly<{ caption: string; t: number }>
 
 /* Handed to draw for the frame the reader is on. Figures without frames
    receive index 0 and t 0. */
-export type FrameState = Readonly<{ index: number; t: number }>
+export type FrameState = Readonly<{
+  index: number
+  t: number
+  /* Seconds of dark-mode ambient life. 0 in light mode, under reduced
+     motion, and off screen. Figures may use it for mechanism motion. */
+  ambient?: number
+}>
 
 export type FigureDraw = (
   canvas: FigureCanvas,
