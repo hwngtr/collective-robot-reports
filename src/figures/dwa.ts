@@ -41,8 +41,8 @@ const WORLD = {
 }
 
 /* Motion limits of the platform. */
-const VMAX = 0.9
-const WMAX = 0.9
+const VMAX = 0.95
+const WMAX = Math.PI / 2
 const ACC_V = 0.8
 const ACC_W = 1.6
 const DT = 0.25
@@ -53,8 +53,9 @@ const SIM_STEP = 0.05
 /* Width reserved for the world column beside the velocity plate. */
 const WORLD_RESERVE = 182
 
-/* Objective weights, in the source's proportion: heading 0.42, then the
-   clearance slider takes w_3 and speed takes the rest of 0.58. */
+/* Objective weights form a convex combination: heading 0.42, clearance
+   w_3, speed the remainder of 0.58. The slider is capped at 0.58 so the
+   speed weight can never go negative (Fox et al. weights sum to one). */
 const W_HEADING = 0.42
 const W_SPEED = 0.58
 const CLEAR_MAX = 0.35
@@ -127,7 +128,13 @@ const rollout = (v: number, w: number): Roll => {
   const end = poseAt(v, w, HORIZON)
   const toGoal = Math.atan2(WORLD.goal.y - end.y, WORLD.goal.x - end.x)
   const heading = Math.max(0, Math.cos(end.th - toGoal))
-  const braking = (v * v) / (2 * ACC_V)
+  /* Admissibility (Fox et al.): brake to rest before contact. Linear
+     stopping arc v^2/(2a); rotational stopping arc v|w|/(2 alpha), the arc
+     travelled while w decays to zero at speed v. Both must fit inside the
+     arc-length reach to the closest approach (near + remaining gap), and
+     the horizon arc itself must stay clear. */
+  const brakeLin = (v * v) / (2 * ACC_V)
+  const brakeRot = Math.abs(w) > 1e-6 ? (v * Math.abs(w)) / (2 * ACC_W) : 0
   const reach = near + Math.max(0, clearance)
   return {
     v,
@@ -136,7 +143,7 @@ const rollout = (v: number, w: number): Roll => {
     clearance,
     near,
     heading,
-    admissible: hit === Number.POSITIVE_INFINITY && braking <= reach,
+    admissible: hit === Number.POSITIVE_INFINITY && brakeLin <= reach && brakeRot <= reach,
   }
 }
 
@@ -145,7 +152,7 @@ const rollout = (v: number, w: number): Roll => {
 const score = (roll: Roll, w3: number): number =>
   W_HEADING * roll.heading +
   w3 * clamp01(roll.clearance / CLEAR_MAX) +
-  (W_SPEED - w3) * (roll.v / VMAX)
+  Math.max(0, W_SPEED - w3) * (roll.v / VMAX)
 
 type Candidate = Roll & Readonly<{ j: number }>
 
@@ -607,7 +614,7 @@ export const dwaFigure: FigureSpec = {
       id: 'dwa-w3',
       label: 'DWA clearance w_3',
       min: 0.05,
-      max: 0.9,
+      max: 0.58,
       step: 0.05,
       value: 0.45,
       unit: '',

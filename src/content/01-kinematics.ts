@@ -74,7 +74,7 @@ export const kinematicsArticle: Article = {
       title: 'Standard wheels impose a nonholonomic sliding constraint that limits mobility',
       blocks: [
         Block.Paragraph({
-          text: 'Some four-wheeled robots move sideways, but differential-drive and car-like platforms cannot. Lecture 3 (pp. 20-28) classifies wheels into four families: standard, caster, Swedish (Mecanum, with rollers at $\\gamma = 45^\\circ$ or $90^\\circ$), and spherical. Lecture 4 (pp. 27-35) turns the contact geometry of each wheel into two linear velocity constraints in polar mounting coordinates $(l, \\alpha)$ and steering angle $\\beta$.',
+          text: 'Some four-wheeled robots move sideways, but differential-drive and car-like platforms cannot. Lecture 3 (pp. 20-28) classifies wheels into four families: standard, caster, Swedish (Mecanum, with rollers at $\\gamma = 45^\\circ$ or $90^\\circ$), and spherical. Lecture 4 (pp. 27-35) turns the contact geometry of each wheel into two linear velocity constraints in polar mounting coordinates $(l, \\alpha)$ and steering angle $\\beta$. Synchro-drive kinematics and full omnidirectional control sit outside this layer and are omitted here.',
         }),
         Block.Paragraph({
           text: 'In Siegwart, Nourbakhsh, and Scaramuzza (2011, Ch. 3), a standard wheel obeys a rolling constraint along the wheel plane and a sliding constraint orthogonal to it:',
@@ -129,7 +129,7 @@ export const kinematicsArticle: Article = {
         Block.List({
           ordered: false,
           items: [
-            'Graph and grid search: DFS, BFS, Dijkstra, A* with $f(n) = g(n) + h(n)$, and Wavefront BFS. Wavefront BFS propagates the Manhattan distance $\\text{value}(c\') = \\text{value}(c) + 1$ from the goal. These methods are sound and resolution-complete on discrete maps. Randomized RRT covers high-dimensional spaces (Lecture 6, pp. 19-23).',
+            'Graph and grid search: DFS, BFS, Dijkstra, A* with $f(n) = g(n) + h(n)$, and Wavefront BFS. Wavefront BFS propagates unit cost, $\\text{value}(c\') = \\text{value}(c) + 1$, from the goal (8-connected in the figure below, hence Chebyshev distance; Lecture 6 draws the 4-connected Manhattan form). These methods are sound and resolution-complete on discrete maps. Randomized RRT covers high-dimensional spaces (Lecture 6, pp. 19-23).',
             'Artificial potential fields: assign a quadratic attractive bowl around $q_{goal}$ and an inverse-distance repulsive barrier inside radius $\\rho_0$ of each obstacle $q_o$. Then follow $F(q) = -\\nabla U(q)$ (Lecture 6, pp. 26-31):',
           ],
         }),
@@ -151,7 +151,7 @@ export const kinematicsArticle: Article = {
           text: 'Potential fields are fast and smooth, but they are incomplete. A symmetric U-shaped barrier or a pair of closely spaced obstacles can balance the attractive pull against the repulsive push. Then $F(q) = 0$ away from $q_{goal}$, and gradient descent freezes in a local minimum (Lecture 6, p. 32). Wavefront BFS never stalls in that trap, because it floods $C_{free}$ backward from the goal with no local minima.',
         }),
         Block.Paragraph({
-          text: 'In addition, neither potential fields nor grid paths respect the differential-drive velocity limits of Lecture 4 in real time. Fox, Burgard, and Thrun (1997) introduced the Dynamic Window Approach (DWA) to bridge global planning and physical wheel actuation (Lecture 6, pp. 44-46). DWA does not command arbitrary 2D forces. It searches directly inside the reachable $(v, \\omega)$ velocity window (up to $90\\text{ cm/s}$ and $\\pm 90^\\circ\\text{/s}$ on RHINO). It discards velocities that cannot brake before collision, and it maximizes a three-term objective over circular-arc rollouts:',
+          text: 'In addition, neither potential fields nor grid paths respect the differential-drive velocity limits of Lecture 4 in real time. Fox, Burgard, and Thrun (1997) introduced the Dynamic Window Approach (DWA) to bridge global planning and physical wheel actuation (Lecture 6, pp. 44-46). DWA does not command arbitrary 2D forces. It searches directly inside the reachable $(v, \\omega)$ velocity window (up to $95\\text{ cm/s}$ and $\\pm 90^\\circ\\text{/s}$ on RHINO (Fox, Burgard & Thrun 1997)). It discards velocities that cannot brake before collision, and it maximizes a three-term objective over circular-arc rollouts:',
         }),
         Block.Math({
           tex: 'J(v, \\omega) = w_1\\,h(v, \\omega) + w_2\\,s(v, \\omega) + w_3\\,d(v, \\omega)',
@@ -168,7 +168,7 @@ export const kinematicsArticle: Article = {
         Block.Figure({
           figureId: 'canvas-pf',
           caption:
-            'Left: Workspace comparison on identical obstacles. The vermilion trajectory follows $F = -\\nabla U$ and stalls at $F = 0$ inside the U-trap. The teal trajectory follows Wavefront BFS (Lecture 6, p. 22) around the barrier to $q_{goal}$.',
+            'Left: Workspace comparison on identical obstacles. The vermilion trajectory follows $F = -\\nabla U$ and stalls at $F = 0$ inside the U-trap. The teal trajectory follows Wavefront BFS (Lecture 6, p. 22) around the barrier to $q_{goal}$. Shading shows $|\\nabla U|$ magnitude; contour lines show $U$ itself.',
           description:
             'Continuous tinted potential magnitude, contour lines, force arrows, obstacle trap, and two paths are shown on metric axes.',
         }),

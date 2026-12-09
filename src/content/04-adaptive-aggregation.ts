@@ -5,7 +5,7 @@ export const adaptiveAggregationArticle: Article = {
   title: 'Finite Waiting Times Turn Blind Collisions Into Adaptive Swarms and Bio-Hybrid Control',
   subtitle: 'BEECLUST, and what happens when robots join a cockroach shelter.',
   abstract:
-    'On a flat temperature plateau, a single young honeybee fails to find the 36°C optimum. A group succeeds because each bee waits longer after it bumps into peers in warmer spots. The same retention-time physics governs BEECLUST robot swarms, modeled by a Fokker-Planck delay PDE on 15 Jasmine robots, and mixed cockroach-InsBot societies, where a minority of odor-coated robots flips colony consensus from 27% to 61% light.',
+    'On a flat temperature plateau, a single young honeybee fails to find the 36°C optimum. A group succeeds because each bee waits longer after it bumps into peers in warmer spots. The same retention-time physics governs BEECLUST robot swarms, modeled by a Fokker-Planck delay PDE on 15 Jasmine robots, and mixed cockroach-InsBot societies, where a minority of odor-coated robots flips colony consensus: the light shelter won 27% of trials alone and 61% with odor-coated robots.',
   readMinutes: 14,
   sections: [
     {
@@ -47,18 +47,23 @@ export const adaptiveAggregationArticle: Article = {
             'The waiting time saturates: it is half the maximum when the sensed intensity equals $\\sqrt{c}$, and approaches $w_{\\max}$ beyond it.',
         }),
         Block.Paragraph({
-          text: 'On a flat plateau, $\\alpha = 0$. A moving robot therefore obeys pure diffusion, $\\dot{R}_m(t) = B F(t)$. A stopped robot obeys $\\dot{R}_s(t) = 0$. Replace discrete collisions with a macroscopic stopping rate $\\Phi$. Eliminate the stopped density $\\rho_s$ with the waiting-time delay $w(r)$. This gives the Fokker-Planck delay PDE (Lecture 15, p. 28).',
+          text: 'On a flat plateau, $\\alpha = 0$. A moving robot therefore obeys pure diffusion, $\\dot{R}_m(t) = B F(t)$. A stopped robot obeys $\\dot{R}_s(t) = 0$. Replace discrete collisions with a macroscopic stopping rate $\\varphi$. Eliminate the stopped density $\\rho_s$ with the waiting-time delay $w(r)$. This gives the Fokker-Planck delay PDE (Lecture 15, p. 28).',
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\Phi + \\rho_m\\bigl(r, t - w(r)\\bigr)\\Phi',
+          tex: '\\frac{\\partial \\rho_m(r, t)}{\\partial t} = \\frac{1}{2}B^2\\nabla^2\\rho_m(r, t) - \\rho_m(r, t)\\varphi + \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi',
           display: true,
         }),
         Block.Math({
-          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\Phi - \\rho_m\\bigl(r, t - w(r)\\bigr)\\Phi',
+          tex: '\\frac{\\partial \\rho_s(r, t)}{\\partial t} = \\rho_m(r, t)\\varphi - \\rho_m\\bigl(r, t - w(r)\\bigr)\\varphi',
           display: true,
+        }),
+        Block.Callout({
+          tone: 'Note',
+          title: 'A slide erratum worth knowing (Lecture 15, p. 28)',
+          text: 'The lecture prints the diffusion term without the factor $\\frac{1}{2}$ and treats the stopping rate as constant, which would linearise the PDE: a single robot would still aggregate. Schmickl & Hamann (2011, Eq. 14) keep $\\frac{1}{2}B^2\\nabla^2\\rho$ with a state-dependent rate through $w(R)$; this report follows that form.',
         }),
         Block.Paragraph({
-          text: "Why does BEECLUST adapt when the environment changes? Because $w(R) \\le w_{\\max}$ is strictly finite. Prof. Ghofrani's team tested 15 Jasmine robots in a $150\\times 100\\text{ cm}$ arena. The test ran four shifting lamp phases over 720 seconds. When the bright lamp turned off, the old cluster dissolved automatically as waiting timers expired. The robots then nucleated a fresh cluster under the newly brightened lamp (Lecture 15, pp. 30-35).",
+          text: "Why does BEECLUST adapt when the environment changes? Because $w(R) \\le w_{\\max}$ is strictly finite. Schmickl, Hamann, Kernbach and colleagues tested 15 Jasmine robots in a $150\\times 100\\text{ cm}$ arena. The test ran four shifting lamp phases over 720 seconds. When the bright lamp turned off, the old cluster dissolved automatically as waiting timers expired. The robots then nucleated a fresh cluster under the newly brightened lamp (Lecture 15, pp. 30-35).",
         }),
         Block.Figure({
           figureId: 'canvas-bee',
@@ -90,9 +95,9 @@ export const adaptiveAggregationArticle: Article = {
           display: true,
         }),
         Block.Callout({
-          tone: 'Caution',
-          title: 'OCR verification note',
-          text: 'The extracted notes for Lecture 16 p. 18 place $((x_i+\\beta r_i)/S_i)^n$ in the numerator of $Q_i$. That would make the exit rate rise with crowding. A cross-check against Halloy et al. (2007, Science) and Table S3 on p. 19 confirms that the numerator is $\\theta_i$ alone. Conspecifics and odor-coated robots therefore suppress leaving.',
+          tone: 'Note',
+          title: 'Notation check (Lecture 16, p. 18)',
+          text: 'As printed in Lecture 16, p. 18, the leaving rate is $Q_i = \\theta_i / (1 + \\rho((x_i + \\beta r_i)/S_i)^n)$: crowding suppresses leaving, matching Halloy et al. (2007). Page 19 carries only minor index typos; the formula itself is correct.',
         }),
         Block.FormulaPlot({
           tex: '\\frac{Q}{\\theta} = \\frac{1}{1 + u^n}, \\quad u = \\frac{x + \\beta r}{S}',
@@ -101,18 +106,18 @@ export const adaptiveAggregationArticle: Article = {
             'The exit rate is half its empty-shelter value at capacity, then falls with crowding: the social damping that keeps a shelter occupied.',
         }),
         Block.Paragraph({
-          text: "Halloy et al. coated 4 InsBot robots with male cockroach identity pheromone. This raised the cross-species social coupling $\\beta$. They programmed the robots to prefer the lighter shelter. The mixed group of 16 cockroaches plus 4 robots flipped consensus. The lighter shelter won 61% of trials with robots and 27% without robots (Lecture 16, p. 21). The robots did not herd or physically force the insects. They altered the local retention rate $Q_i$ until the colony's own positive feedback did the rest.",
+          text: "Halloy et al. coated 4 InsBot robots with male cockroach identity pheromone. This raised the cross-species social coupling $\\beta$. They programmed the robots to prefer the lighter shelter. The mixed group held the total at 16: 12 cockroaches plus 4 robots, against a 16-cockroach control. The lighter shelter won 61% of trials with robots and 27% without (Lecture 16, p. 21). The rate equations below are a deterministic mean-field approximation, so their settled occupancy split is not the 61% stochastic trial win rate. The robots did not herd or physically force the insects. They altered the local retention rate $Q_i$ until the colony's own positive feedback did the rest.",
         }),
         Block.Figure({
           figureId: 'canvas-cyb-ode',
           caption:
-            'Left: coupled Halloy et al. (2007) rate equations for $C = 16$ cockroaches and $M$ InsBots over 0 to 180 minutes. Light shelter is teal, Dark shelter is cobalt, and robots are vermilion dashed. Right: steady-state Light-shelter fraction across pheromone acceptance $\\beta$, for the selected robot count $M$ and the no-robot reference. With unscented robots ($\\beta = 0$), the colony ignores the robots and stays in the dark shelter. When odor coating makes $\\beta \\ge 1$, a minority of 4 robots tips the majority of 16 cockroaches into the light shelter.',
+            'Deterministic mean-field rate equations for $C = 16 - M$ cockroaches and $M$ InsBots (group size held at 16) over 0 to 180 minutes at the selected $\\beta$. Light shelter teal, dark shelter cobalt, robots vermilion dashed. The settled curves are a population split, not the 61% of trials won by the light shelter in Halloy et al. (2007).',
           description: 'Light and dark shelter occupancy and robot count over 180 minutes.',
         }),
         Block.Figure({
           figureId: 'canvas-cyb-sweep',
           caption:
-            'Left: coupled Halloy et al. (2007) rate equations for $C = 16$ cockroaches and $M$ InsBots over 0 to 180 minutes. Light shelter is teal, Dark shelter is cobalt, and robots are vermilion dashed. Right: steady-state Light-shelter fraction across pheromone acceptance $\\beta$, for the selected robot count $M$ and the no-robot reference. With unscented robots ($\\beta = 0$), the colony ignores the robots and stays in the dark shelter. When odor coating makes $\\beta \\ge 1$, a minority of 4 robots tips the majority of 16 cockroaches into the light shelter.',
+            'Steady-state light-shelter share against pheromone acceptance $\\beta$ for the selected robot count $M$ (cockroaches $C = 16 - M$) and the no-robot reference. With unscented robots ($\\beta = 0$) the colony stays in the dark shelter; with odor coating ($\\beta \\ge 1$), 4 InsBots among 12 cockroaches tip the colony into the light.',
           description:
             'Final light shelter fraction against pheromone acceptance for the selected robot count and no robots.',
         }),

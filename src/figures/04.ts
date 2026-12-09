@@ -365,8 +365,14 @@ const simulateBees = (
   wmax: number,
   phase: string,
   ticks: number = BEE_TICKS,
+  flipAt?: number,
+  fromPhase?: string,
 ): BeeRun => {
-  const light = lightFor(phase)
+  /* An optional mid-run lamp flip: robots keep their state and adapt to the
+     new phase instead of the run restarting. When flipAt is set, the run
+     starts under fromPhase and switches to phase at that tick. */
+  let light = lightFor(flipAt === undefined ? phase : (fromPhase ?? phase))
+  let phaseName = flipAt === undefined ? phase : (fromPhase ?? phase)
   const random = seededRandom(42 + n)
   const robots: Bee[] = []
   /* Uniform random start: discovery and collision nucleation are the
@@ -374,7 +380,7 @@ const simulateBees = (
   for (let i = 0; i < n; i++) {
     robots.push({
       x: 14 + random() * (w - 28),
-      y: 38 + random() * (h - 52),
+      y: 14 + random() * (h - 28),
       angle: random() * Math.PI * 2,
       wait: 0,
       cool: 0,
@@ -383,7 +389,7 @@ const simulateBees = (
   const countWaiting = (side: 'left' | 'right'): number =>
     robots.filter((bee) => bee.wait > 0 && (side === 'left' ? bee.x < w / 2 : bee.x >= w / 2)).length
   const history: BeeSample[] = [
-    { left: countWaiting('left'), right: countWaiting('right'), phase, tick: 0 },
+    { left: countWaiting('left'), right: countWaiting('right'), phase: phaseName, tick: 0 },
   ]
   const speed = 2.6
   const collisionRadius = 7.5 * 2.15
@@ -392,6 +398,10 @@ const simulateBees = (
      cluster still turns over. */
   const waitConstant = 0.5
   for (let tick = 0; tick < ticks; tick++) {
+    if (flipAt !== undefined && tick === flipAt) {
+      light = lightFor(phase)
+      phaseName = phase
+    }
     for (const bee of robots) {
       if (bee.cool > 0) bee.cool--
       if (bee.wait > 0) {
@@ -409,9 +419,9 @@ const simulateBees = (
         bee.angle = Math.PI - bee.angle
         bee.x = clamp(bee.x, 14, w - 14)
       }
-      if (bee.y < 38 || bee.y > h - 14) {
+      if (bee.y < 14 || bee.y > h - 14) {
         bee.angle = -bee.angle
-        bee.y = clamp(bee.y, 38, h - 14)
+        bee.y = clamp(bee.y, 14, h - 14)
       }
     }
     robots.forEach((bee, index) => {
@@ -425,7 +435,7 @@ const simulateBees = (
         bee.wait = Math.max(4, Math.round(wmax * ((p * p) / (p * p + waitConstant))))
       }
     })
-    history.push({ left: countWaiting('left'), right: countWaiting('right'), phase, tick: tick + 1 })
+    history.push({ left: countWaiting('left'), right: countWaiting('right'), phase: phaseName, tick: tick + 1 })
     if (history.length > 220) history.shift()
   }
   return { robots, history }
@@ -450,7 +460,11 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
   const margin = 14
   const arena = { x: margin, y: 40, w: g.w - margin * 2, h: g.h - 76 }
   const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
-  const { robots } = simulateBees(BEE_W, BEE_H, n, wmax, phase, ticks)
+  const { robots } = simulateBees(
+    BEE_W, BEE_H, n, wmax, phase, ticks,
+    phase === '2' ? undefined : Math.floor(BEE_TICKS / 2),
+    phase === '2' ? undefined : '2',
+  )
   const sx = arena.w / BEE_W
   const sy = arena.h / BEE_H
   const local = lampPositions(arena.w, arena.h)
@@ -499,24 +513,33 @@ const drawBeeArena = (g: FigureCanvas, params: FigureParams, frame: FrameState):
   c.lineWidth = L.hair
   c.strokeRect(arena.x, arena.y, arena.w, arena.h)
 
-  const ring = Math.min(58, arena.w * 0.19)
-  const lampMark = (position: Readonly<{ x: number; y: number }>): void => {
+  /* Half-wait ring: where lamp intensity falls to sqrt(1/2) of peak, at
+     r = sigma*sqrt(ln 2) model units (16.65 cm), drawn as a plate ellipse.
+     A dim lamp whose peak never reaches that level has no such ring. */
+  const ringRx = LIGHT_SIGMA * Math.sqrt(Math.LN2) * sx
+  const ringRy = LIGHT_SIGMA * Math.sqrt(Math.LN2) * sy
+  const lampMark = (
+    position: Readonly<{ x: number; y: number }>,
+    intensity: number,
+  ): void => {
     c.save()
     c.strokeStyle = C.rule
     c.lineWidth = L.hair
-    c.setLineDash([3, 4])
-    c.beginPath()
-    c.arc(position.x, position.y, ring, 0, TAU)
-    c.stroke()
-    c.setLineDash([])
+    if (intensity >= Math.SQRT1_2) {
+      c.setLineDash([3, 4])
+      c.beginPath()
+      c.ellipse(position.x, position.y, ringRx, ringRy, 0, 0, TAU)
+      c.stroke()
+      c.setLineDash([])
+    }
     c.beginPath()
     c.arc(position.x, position.y, 3.5, 0, TAU)
     c.fillStyle = C.ink
     c.fill()
     c.restore()
   }
-  lampMark(lamps.left)
-  lampMark(lamps.right)
+  lampMark(lamps.left, light.left)
+  lampMark(lamps.right, light.right)
 
   const ambient = frame.ambient ?? 0
   for (const bee of robots) {
@@ -594,7 +617,11 @@ const drawBeeSeries = (g: FigureCanvas, params: FigureParams, frame: FrameState)
   const wmax = numberParam(params, 'bee-wmax', 45)
   const phase = stringParam(params, 'lamp-phase', '2')
   const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
-  const { robots, history } = simulateBees(BEE_W, BEE_H, n, wmax, phase, ticks)
+  const { robots, history } = simulateBees(
+    BEE_W, BEE_H, n, wmax, phase, ticks,
+    phase === '2' ? undefined : Math.floor(BEE_TICKS / 2),
+    phase === '2' ? undefined : '2',
+  )
   const maxN = Math.max(10, robots.length)
 
   Plot.describe(
@@ -690,10 +717,12 @@ type HalloyRun = Readonly<{
   finalR1: number
 }>
 
-/* The source's simulateHalloy, unchanged: C = 16 cockroaches, M robots,
-   Euler step dt = 0.25 min over 180 min, sampled every 4th step. */
+/* Halloy et al. (2007) held total group size at 16: C = 16 - M cockroaches
+   plus M InsBots (control: 16 cockroaches, M = 0). Euler step dt = 0.25 min
+   over 180 min, sampled every 4th step. This deterministic mean-field split
+   is a population fraction, not the stochastic trial win rate. */
 const simulateHalloy = (M: number, beta: number, S: number): HalloyRun => {
-  const Cn = 16
+  const Cn = Math.max(0, 16 - M)
   const mu = 0.06
   const muR = 0.18
   const thDark = 0.22

@@ -62,6 +62,11 @@ export const swarmDynamicsArticle: Article = {
         Block.Paragraph({
           text: "Setting $\\Delta s(s) = 0$ reveals the exact threshold. For $\\Phi \\le 0.5$, the tie $s = 0.5$ is the sole stable equilibrium. For $\\Phi > 0.5$ (such as the lecture's $\\Phi = 0.75$), $s = 0.5$ turns unstable, and two symmetric, non-absorbing stable equilibria appear at $s^* = \\frac{1}{\\pi}\\arcsin\\!\\left(\\frac{1}{2\\Phi}\\right)$ and $1 - s^*$. For $\\Phi = 0.75$, those equilibria sit at $s^* \\approx 0.23$ and $0.77$. Alignment is strong, but finite-size noise can still trigger spontaneous switches when $N$ is small. This matches the locust ring experiments.",
         }),
+        Block.Callout({
+          tone: 'Note',
+          title: 'A slide erratum worth knowing (Lecture 14)',
+          text: 'Lecture 14 writes the drift as $\\Delta s(s) = 4(P_{FB} - \\frac{1}{2})(s - \\frac{1}{2})$ for single marble steps. The expected change in count is $\\Delta B = N\\Delta s$, so the per-capita drift $\\Delta s$ itself scales as $1/N$. The plate below therefore plots $N\\Delta s$; the equilibria are unchanged.',
+        }),
         Block.FormulaPlot({
           tex: '\\Delta s = 4\\left(\\Phi\\sin(\\pi s) - \\tfrac{1}{2}\\right)\\left(s - \\tfrac{1}{2}\\right)',
           figureId: 'formula-drift',
@@ -71,16 +76,16 @@ export const swarmDynamicsArticle: Article = {
         Block.Figure({
           figureId: 'canvas-phase',
           caption:
-            'Left: Macroscopic drift $\\Delta s(s)$ (cobalt) and positive-feedback probability $P_{FB}(s,\\Phi)$ (teal dashed). Solid circles mark stable equilibria; hollow circles mark unstable ones. Right: Five stochastic urn trajectories ($N$ marbles, 200 steps) starting at $s(0) = 0.5$ (or $s(0) = 1.0$ for Ehrenfest, matching Lecture 14 pp. 48-60). Drag $\\Phi$ below $0.50$ to collapse consensus back to $s = 0.5$, or shrink $N$ to $16$ at $\\Phi = 0.65$ to observe spontaneous locust-like reversals.',
+            'Pitchfork diagram: equilibrium fraction $s^*$ against feedback intensity $\\Phi$ (vertical axis). Solid outer branches are stable, the dashed middle branch is unstable above $\\Phi = 0.5$, and the horizontal cursor marks the selected $\\Phi$ slider.',
           description:
-            'State fraction and feedback probability curves with equilibrium markers.',
+            'Equilibrium fraction against feedback intensity with the selected-Phi cursor.',
         }),
         Block.Figure({
           figureId: 'canvas-traj',
           caption:
-            'Left: Macroscopic drift $\\Delta s(s)$ (cobalt) and positive-feedback probability $P_{FB}(s,\\Phi)$ (teal dashed). Solid circles mark stable equilibria; hollow circles mark unstable ones. Right: Five stochastic urn trajectories ($N$ marbles, 200 steps) starting at $s(0) = 0.5$ (or $s(0) = 1.0$ for Ehrenfest, matching Lecture 14 pp. 48-60). Drag $\\Phi$ below $0.50$ to collapse consensus back to $s = 0.5$, or shrink $N$ to $16$ at $\\Phi = 0.65$ to observe spontaneous locust-like reversals.',
+            'Five stochastic urn trajectories $s(t)$ over 200 draws from the tie at the selected $\\Phi$ and swarm size $N$. Positive feedback pulls the runs apart; because feedback vanishes near unanimity, runs can still switch sides.',
           description:
-            'Five stochastic state fraction trajectories with marked counted intersections.',
+            'Five stochastic urn trajectories from s = 0.5.',
         }),
       ],
     },
@@ -89,13 +94,13 @@ export const swarmDynamicsArticle: Article = {
       title: 'Local sampling turns path intersections into global geometry without sensors',
       blocks: [
         Block.Paragraph({
-          text: "Every rate equation above relies on the well-mixed assumption: an agent's local sample equals the global state. Lecture 12 tests when local sampling works and when it misleads. A robot's neighborhood is an accidental, nonprobability sample, so naive polling suffers selection bias. The 1936 Literary Digest poll of 2.4 million respondents still predicted the wrong president (Lecture 12, p. 11). In moving locust swarms, same-state clustering causes left-goers to overestimate left-goers whenever $s < 0.8$. This requires explicit bias correction $\\hat{s} = s - 0.01$ (Lecture 12, p. 29).",
+          text: "Every rate equation above relies on the well-mixed assumption: an agent's local sample equals the global state. Lecture 12 tests when local sampling works and when it misleads. A robot's neighborhood is an accidental, nonprobability sample, so naive polling suffers selection bias. The 1936 Literary Digest poll of 2.4 million respondents still predicted the wrong president (Lecture 12, p. 11). In moving locust swarms, same-state clustering makes left-goers overestimate left-goers: whenever the local estimate satisfies $\\hat{s} < 0.8$, the locust biases it downward, $\\hat{s}' = \\hat{s} - 0.01$ (Lecture 12, p. 29; Yates et al. 2009).",
         }),
         Block.Paragraph({
-          text: "Local sampling can also solve global geometric problems with zero range sensors. Mallon and Franks (2000; Lecture 12, pp. 17-26) showed how Leptothorax albipennis scout ants compare dark rock crevices using Buffon's needle. On Visit 1, a scout lays an individual pheromone trail of length $L_1$. On Visit 2, it walks a second path of length $L_2$ and counts how many times $n$ it crosses its own Visit 1 trail. Geometric probability (generalized to curved paths by Ramaley, 1969) turns that crossing count into an estimate of the nest's 2D area $A$. Binomial sampling uncertainty shrinks as $1/\\sqrt{n}$:",
+          text: "Local sampling can also solve global geometric problems with zero range sensors. Mallon and Franks (2000; Lecture 12, pp. 17-26) showed how Leptothorax albipennis scout ants compare dark rock crevices using Buffon's needle. On Visit 1, a scout lays an individual pheromone trail of length $L_1$. On Visit 2, it walks a second path of length $L_2$ and counts how many times $k$ it crosses its own Visit 1 trail. Geometric probability (generalized to curved paths by Ramaley, 1969) turns that crossing count into an estimate of the nest's 2D area $A$. Binomial sampling uncertainty over $n$ independent walk pairs shrinks as $1/\\sqrt{n}$:",
         }),
         Block.Math({
-          tex: 'P = \\frac{2b}{s\\pi}, \\qquad A = \\frac{2 L_1 L_2}{n\\pi}, \\qquad \\text{95\\% CI: } P \\pm 1.96\\sqrt{\\frac{P(1-P)}{n}}',
+          tex: 'P = \\frac{2b}{s\\pi}, \\qquad A = \\frac{2 L_1 L_2}{k\\pi}, \\qquad \\text{95\\% CI: } P \\pm 1.96\\sqrt{\\frac{P(1-P)}{n}}',
           display: true,
         }),
         Block.Callout({
@@ -132,7 +137,7 @@ export const swarmDynamicsArticle: Article = {
       title: 'Limits and open questions',
       blocks: [
         Block.Paragraph({
-          text: 'All three modeling layers in this article trade detail for tractability. Non-spatial urn and rate equations (Lerman & Galstyan, 2002) ignore physical crowding and spatial clustering. Fokker-Planck PDEs assume large $N$ and smooth densities. Random geometric graphs treat agents as static points rather than moving trajectories. Furthermore, as Lecture 13 (p. 17) notes, no general macro-to-micro compiler yet exists that automatically synthesizes local robot code from an arbitrary global specification.',
+          text: 'All three modeling layers in this article trade detail for tractability. Non-spatial urn and rate equations (Lerman & Galstyan, 2002) ignore physical crowding and spatial clustering. Fokker-Planck PDEs assume large $N$ and smooth densities. Random geometric graphs treat agents as static points rather than moving trajectories. Furthermore, as Lecture 13 (pp. 29-30) notes, no general macro-to-micro compiler yet exists that automatically synthesizes local robot code from an arbitrary global specification. Two symbol cautions: $\\Phi$ here is feedback intensity, not the stopping rate $\\varphi$ of Article 4. This layer also leaves out, by design: SLAM and FastSLAM, KLD-sampling particle counts, synchro-drive and Swedish-wheel kinematics beyond classification, Bug algorithms and VFH detail, stick-pulling, UCB1 task partitioning, cricket phonotaxis, and voting theory (Arrow, Condorcet) beyond the urn model.',
         }),
         Block.Paragraph({
           text: 'Can a real physical swarm actually be engineered from a biological mechanism, modelled with a Fokker-Planck PDE, and validated against hardware experiments? And what happens when robots join living animal societies directly? Those two questions close the course in Article 4: Adaptive Aggregation & Cyborg Swarms.',

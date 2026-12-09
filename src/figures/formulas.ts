@@ -342,7 +342,7 @@ export const formulaFigures: ReadonlyArray<FigureSpec> = [
   plot(
     'formula-drift',
     'Drift and its fixed points',
-    'The drift of the occupied fraction at Φ = 1.4: filled marks are stable equilibria, the hollow mark is the unstable middle.',
+    'The drift of the occupied fraction at Φ = 1.0: filled marks are stable equilibria, the hollow mark is the unstable middle.',
     {
       domain: [0, 1],
       yDomain: [-0.55, 0.55],

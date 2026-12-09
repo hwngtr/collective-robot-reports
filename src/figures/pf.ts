@@ -224,8 +224,10 @@ const tauten = (points: ReadonlyArray<Node>, z: Scenario): ReadonlyArray<Node> =
   return out
 }
 
-/* BFS from the goal cell over free cells, then the shortest path back by
-   walking down the distance field from the start cell. */
+/* BFS from the goal cell over free cells (8-connected, so flood values are
+   Chebyshev distance, not Manhattan), then the shortest path back by
+   walking down the distance field from the start cell. The drawn route is
+   shortcut-smoothed by tauten(); the flood itself never stalls. */
 const wavefrontPath = (z: Scenario): ReadonlyArray<Node> => {
   const blocked = occupancy(z)
   const dist: number[] = new Array<number>(COLS * ROWS).fill(Number.POSITIVE_INFINITY)
@@ -765,7 +767,7 @@ export const pfFigure: FigureSpec = {
       max: 95,
       step: 3,
       value: 58,
-      unit: ' px',
+      unit: ' cm',
     },
   ],
   frames: [

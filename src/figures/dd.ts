@@ -17,6 +17,22 @@ const numberParam = (params: FigureParams, key: string, fallback: number): numbe
   return typeof value === 'number' ? value : fallback
 }
 
+const stringParam = (params: FigureParams, key: string, fallback: string): string => {
+  const value = params[key]
+  return typeof value === 'string' ? value : fallback
+}
+
+/* Lecture 4 (p. 22) group presets: left/right wheel speeds in rad/s and the
+   duration in seconds. The p.22 wheelbase 0.3 m is the full track, so the
+   half-track l used here is 0.15 m. */
+const DD_PRESETS: Readonly<Record<string, Readonly<{ left: number; right: number; T: number }>>> = {
+  G1: { left: 5, right: 5, T: 2 },
+  G2: { left: 4, right: 6, T: 3 },
+  G3: { left: 6, right: 3, T: 2 },
+  G4: { left: 2, right: -2, T: 1.5 },
+  G5: { left: 0, right: 5, T: 2 },
+}
+
 type Box = Readonly<{ left: number; top: number; width: number; height: number }>
 
 const measure = (
@@ -155,10 +171,11 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   const L = Plot.LINE
   const c = g.ctx
   const r = 0.05
-  const w1 = numberParam(params, 'dd-w1', 4)
-  const w2 = numberParam(params, 'dd-w2', 6)
-  const l = numberParam(params, 'dd-l', 0.3)
-  const T = numberParam(params, 'dd-T', 3)
+  const preset = DD_PRESETS[stringParam(params, 'dd-preset', 'custom')]
+  const w1 = preset ? preset.right : numberParam(params, 'dd-w1', 6)
+  const w2 = preset ? preset.left : numberParam(params, 'dd-w2', 4)
+  const l = preset ? 0.15 : numberParam(params, 'dd-l', 0.15)
+  const T = preset ? preset.T : numberParam(params, 'dd-T', 3)
   const vx = (r * (w1 + w2)) / 2
   const om = (r * (w1 - w2)) / (2 * l)
   const finite = Math.abs(om) > 1e-5
@@ -440,9 +457,22 @@ export const ddFigure: FigureSpec = {
   summary:
     'Top view of a differential-drive chassis. The left and right wheel speeds set the turn rate, and the dashed axle line meets the instantaneous centre of rotation at distance D.',
   controls: [
-    { kind: 'Slider', id: 'dd-w1', label: 'Right wheel', min: -8, max: 8, step: 0.5, value: 4, unit: ' rad/s' },
-    { kind: 'Slider', id: 'dd-w2', label: 'Left wheel', min: -8, max: 8, step: 0.5, value: 6, unit: ' rad/s' },
-    { kind: 'Slider', id: 'dd-l', label: 'Half wheelbase l', min: 0.15, max: 0.6, step: 0.01, value: 0.3, unit: ' m' },
+    {
+      kind: 'Radio',
+      name: 'dd-preset',
+      label: 'Lecture 4 groups',
+      options: [
+        { value: 'custom', label: 'Custom (sliders)' },
+        { value: 'G2', label: 'G2 · L4 R6 · 3 s' },
+        { value: 'G1', label: 'G1 · L5 R5 · 2 s' },
+        { value: 'G3', label: 'G3 · L6 R3 · 2 s' },
+        { value: 'G4', label: 'G4 · L2 R-2 · 1.5 s' },
+        { value: 'G5', label: 'G5 · L0 R5 · 2 s' },
+      ],
+    },
+    { kind: 'Slider', id: 'dd-w1', label: 'Right wheel', min: -8, max: 8, step: 0.5, value: 6, unit: ' rad/s' },
+    { kind: 'Slider', id: 'dd-w2', label: 'Left wheel', min: -8, max: 8, step: 0.5, value: 4, unit: ' rad/s' },
+    { kind: 'Slider', id: 'dd-l', label: 'Half wheelbase l', min: 0.15, max: 0.6, step: 0.01, value: 0.15, unit: ' m' },
     { kind: 'Slider', id: 'dd-T', label: 'Elapsed time T', min: 0.5, max: 6, step: 0.5, value: 3, unit: ' s' },
   ],
   frames: [

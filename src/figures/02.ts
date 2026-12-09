@@ -621,6 +621,19 @@ const drawBanana = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
 
   if (showEkf) strokeEllipse(g, p, ekf[0], ekf[1], ekfEllipse, C.counter, true)
   if (showUkf) strokeEllipse(g, p, ux, uy, ukfEllipse, C.system, false)
+  if (showUkf) {
+    /* The propagated sigma points themselves: hollow rings where the
+       unscented transform sampled the curved cloud. */
+    c.save()
+    c.strokeStyle = C.system
+    c.lineWidth = 1.5
+    ukfPts.forEach((q) => {
+      c.beginPath()
+      c.arc(p.x(q[0] ?? 0), p.y(q[1] ?? 0), 3.4, 0, Math.PI * 2)
+      c.stroke()
+    })
+    c.restore()
+  }
 
   /* Means carry redundant marker shapes, so colour is never the only channel. */
   c.save()
@@ -880,11 +893,14 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
   const u = 12
   const truth = advance(state.trueX, state.trueDir, u)
   const trueX = truth.x
+  /* Prediction follows the signed true motion: after a reflection the
+     robot travels the other way, and particles and KF must turn with it. */
+  const signed = state.trueDir * u
   const moved = state.particles.map((q) => ({
-    x: reflect(q.x + u + rng.n() * 1.8),
+    x: reflect(q.x + signed + rng.n() * 1.8),
     w: q.w,
   }))
-  let kfMu = reflect(state.kfMu + u)
+  let kfMu = reflect(state.kfMu + signed)
   let kfVar = state.kfVar + 1.8 * 1.8
   const seeDoor = doors.some((d) => Math.abs(trueX - d) < 4.5)
 
@@ -932,15 +948,18 @@ const stepMcl = (state: MclState, rng: Rng, injectRate: number): MclState => {
 
 /* The source is an interactive session: init, Move + Sense presses, then a
    Kidnap press. The host has no buttons, so the session is replayed from the
-   same seed for the chosen number of steps; the kidnap is applied to the true
-   pose afterwards, exactly as the button does, so the cloud is left behind
-   and injection is the only way back. */
+   same seed for the chosen number of steps. The kidnap lands mid-run (at the
+   halfway step), leaving the cloud behind; the remaining steps show random
+   injection and door senses pulling it back to the true pose. */
 const replayMcl = (n: number, steps: number, injectRate: number, kidnap: boolean): MclState => {
   const rng = makeRng(77 + n)
   let state = initialiseMcl(rng, n)
-  for (let i = 0; i < steps; i++) state = stepMcl(state, rng, injectRate)
-  if (kidnap) {
-    state = { ...state, trueX: state.trueX < 50 ? 74 : 18 }
+  const kidnapAt = kidnap ? Math.floor(steps / 2) : -1
+  for (let i = 0; i < steps; i++) {
+    if (i === kidnapAt) {
+      state = { ...state, trueX: state.trueX < 50 ? 74 : 18 }
+    }
+    state = stepMcl(state, rng, injectRate)
   }
   return state
 }

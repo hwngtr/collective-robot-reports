@@ -898,8 +898,8 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
   const factor = Number.isFinite(parsed) && parsed > 0 ? parsed : 1
   const target = numberParam(params, 'bf-len', 900)
   const random = rng(2026)
-  const rw = 4 * Math.sqrt(factor)
-  const rh = 2 * Math.sqrt(factor)
+  const rw = 40 * Math.sqrt(factor)
+  const rh = 20 * Math.sqrt(factor)
   const x0 = -rw / 2
   const y0 = -rh / 2
 
@@ -910,18 +910,18 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
     let x = first.x
     let y = first.y
     let ang = random() * Math.PI * 2
-    const n = Math.floor(target / 14)
+    const n = Math.min(900, Math.floor(target / 1.1))
     for (let i = 0; i < n; i++) {
-      ang += (random() - 0.5) * 0.65
-      let nx = x + Math.cos(ang) * 0.11
-      let ny = y + Math.sin(ang) * 0.11
-      if (nx < x0 + 0.03 || nx > x0 + rw - 0.03) {
+      ang += (random() - 0.5) * 0.18
+      let nx = x + Math.cos(ang) * 1.1
+      let ny = y + Math.sin(ang) * 1.1
+      if (nx < x0 + 0.3 || nx > x0 + rw - 0.3) {
         ang = Math.PI - ang
-        nx = Math.max(x0 + 0.03, Math.min(x0 + rw - 0.03, nx))
+        nx = Math.max(x0 + 0.3, Math.min(x0 + rw - 0.3, nx))
       }
-      if (ny < y0 + 0.03 || ny > y0 + rh - 0.03) {
+      if (ny < y0 + 0.3 || ny > y0 + rh - 0.3) {
         ang = -ang
-        ny = Math.max(y0 + 0.03, Math.min(y0 + rh - 0.03, ny))
+        ny = Math.max(y0 + 0.3, Math.min(y0 + rh - 0.3, ny))
       }
       x = nx
       y = ny
@@ -943,6 +943,16 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
       const e = v2[j]
       const f = v2[j + 1]
       if (!a || !b || !e || !f) continue
+      /* Segment bounds reject most pairs before the exact test: with
+         hundreds of steps per trail the full quadratic scan needs it. */
+      if (
+        Math.max(a.x, b.x) < Math.min(e.x, f.x) ||
+        Math.max(e.x, f.x) < Math.min(a.x, b.x) ||
+        Math.max(a.y, b.y) < Math.min(e.y, f.y) ||
+        Math.max(e.y, f.y) < Math.min(a.y, b.y)
+      ) {
+        continue
+      }
       const hit = intersect(a, b, e, f)
       if (hit) hits.push({ ...hit, i, j })
     }
@@ -967,7 +977,7 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
   const len2 = walked(v2)
   const est = visible.length ? (2 * len1 * len2) / (visible.length * Math.PI) : Infinity
   const error = Number.isFinite(est) ? ((est - trueA) / trueA) * 100 : Number.NaN
-  const estText = Number.isFinite(est) ? `${est.toFixed(2)} m²` : 'undefined'
+  const estText = Number.isFinite(est) ? `${est.toFixed(2)} cm²` : 'undefined'
 
   /* The nest drawing keeps the kernel's single honest scale; the box is sized
      to the nest aspect so the drawing fills it, and the spare width becomes a
@@ -984,30 +994,23 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
     w: boxW,
     h: boxH,
   }
-  const p = uniform(g, box, [-2.4, 2.4], [-1.45, 1.45])
+  const p = uniform(g, box, [-24, 24], [-14.5, 14.5])
   const F = p.frame
 
   const chrome = drawAxes(g, p, {
-    xTicks: [-2, 0, 2],
-    yTicks: [-1, 0, 1],
-    xLabel: 'x [m]',
-    yLabel: 'y [m]',
+    xTicks: [-20, 0, 20],
+    yTicks: [-10, 0, 10],
+    xLabel: 'x [cm]',
+    yLabel: 'y [cm]',
     xLabelY: compact ? F.bottom + 42 : g.h - 2,
   })
 
-  /* Nest boundary and the parallel probe lines the scouts sample: chrome,
-     hairline, structural rule colour. */
+  /* Nest boundary: chrome, hairline, structural rule colour. Crossings
+     are counted between the two trails themselves. */
   c.save()
   c.strokeStyle = C.rule
   c.lineWidth = L.hair
   c.strokeRect(p.x(x0), p.y(y0 + rh), rw * p.k, rh * p.k)
-  c.globalAlpha = 0.6
-  for (let x = x0 + 0.2; x < x0 + rw; x += 0.2) {
-    c.beginPath()
-    c.moveTo(p.x(x), p.y(y0))
-    c.lineTo(p.x(x), p.y(y0 + rh))
-    c.stroke()
-  }
   c.restore()
 
   const drawWalk = (
@@ -1054,31 +1057,14 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
     bottom: F.bottom,
   }
   const claim = visible.length
-    ? `${visible.length} crossings → Â = ${estText}${compact ? '' : ` (true ${trueA.toFixed(2)} m²)`}`
+    ? `${visible.length} crossings → Â = ${estText}${compact ? '' : ` (true ${trueA.toFixed(2)} cm²)`}`
     : 'No crossings → Â undefined; run a longer path'
   const claimBoxes = drawClaim(g, claim)
 
   const marginAvoid: Array<LabelBox> = [...chrome, ...claimBoxes]
 
-  /* The probe-line note, the rail and the phone readout are static text too:
-     solve the margin labels against all of them, not only against each other. */
-  const probeNote = compact ? null : 'probe lines'
-  if (probeNote) {
-    const noteY = nestBottom + 18
-    Plot.text(c, probeNote, F.left + 2, noteY, {
-      size: S.tick,
-      color: NOTE,
-      font: Plot.SERIF,
-      weight: 300,
-    })
-    marginAvoid.push(
-      textBox(c, probeNote, F.left + 2, noteY, {
-        size: S.tick,
-        font: Plot.SERIF,
-        weight: 300,
-      }),
-    )
-  }
+  /* The rail and the phone readout are static text too: solve the margin
+     labels against all of them, not only against each other. */
 
   const rx = box.x + box.w + 32
   const rail: ReadonlyArray<
@@ -1086,11 +1072,11 @@ const drawBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): v
   > = hasRail
     ? [
         { text: 'AREA FROM CROSSINGS', color: C.ink, y: 52, weight: 600, font: Plot.SERIF },
-        { text: 'Â = 2 L₁ L₂ / (n π)', color: C.ink, y: 76, weight: 400, font: Plot.MONO },
-        { text: `n = ${visible.length} crossings`, color: C.ink, y: 104, weight: 400, font: Plot.MONO },
-        { text: `L₁ = ${len1.toFixed(2)} m · L₂ = ${len2.toFixed(2)} m`, color: NOTE, y: 126, weight: 400, font: Plot.MONO },
+        { text: 'Â = 2 L₁ L₂ / (k π)', color: C.ink, y: 76, weight: 400, font: Plot.MONO },
+        { text: `k = ${visible.length} crossings`, color: C.ink, y: 104, weight: 400, font: Plot.MONO },
+        { text: `L₁ = ${len1.toFixed(2)} cm · L₂ = ${len2.toFixed(2)} cm`, color: NOTE, y: 126, weight: 400, font: Plot.MONO },
         { text: `Â = ${estText}`, color: C.ink, y: 148, weight: 400, font: Plot.MONO },
-        { text: `true A = ${trueA.toFixed(2)} m²`, color: NOTE, y: 170, weight: 400, font: Plot.MONO },
+        { text: `true A = ${trueA.toFixed(2)} cm²`, color: NOTE, y: 170, weight: 400, font: Plot.MONO },
         {
           text: `error = ${Number.isFinite(error) ? `${error.toFixed(1)}%` : 'n/a'}`,
           color: NOTE,
@@ -1190,7 +1176,7 @@ const urnControls: ReadonlyArray<FigureControl> = [
 export const phaseFigure: FigureSpec = {
   id: 'canvas-phase',
   title: 'Feedback above Φ = 0.5 splits consensus into two stable states',
-  summary: 'Phase diagram of urn fraction and feedback probability.',
+  summary: 'Pitchfork diagram: equilibrium fraction s* against feedback intensity Φ, with the selected Φ cursor.',
   controls: urnControls,
   frames: [
     {
@@ -1221,7 +1207,7 @@ export const phaseFigure: FigureSpec = {
 export const trajFigure: FigureSpec = {
   id: 'canvas-traj',
   title: 'Stochastic urn runs settle at the stable states and occasionally switch',
-  summary: 'Five stochastic urn trajectories with marked self intersections and area estimate.',
+  summary: 'Five stochastic urn trajectories from the tie under state-dependent feedback.',
   controls: [
     ...urnControls,
     {
@@ -1281,7 +1267,7 @@ export const buffonFigure: FigureSpec = {
       max: 1500,
       step: 50,
       value: 900,
-      unit: ' px',
+      unit: ' cm',
     },
   ],
   frames: [
