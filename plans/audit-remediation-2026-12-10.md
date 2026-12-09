@@ -68,3 +68,8 @@ chapters, not defects; the omitted-topics note (U8) records them honestly.
   pair conserves mass; loss terms carry phi(rho(r, t)).
 - DD preset sync dispatches input without bubbling, so readouts still
   update with no re-entrant redraw cascade.
+
+## Round 4 (auditor recheck of 3218ed0, zero critical/high)
+
+- Caption step numbers corrected: the split is the initial door sense and
+  the collapse lands as the robot reaches x = 42 m, with no per-step claim.
