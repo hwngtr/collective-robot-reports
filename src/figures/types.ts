@@ -56,10 +56,6 @@ export type FigureSpec = Readonly<{
   title: string
   summary: string
   controls: ReadonlyArray<FigureControl>
-  /* An alternative rendering of the same simulation: different objects,
-     different visual language, identical parameters and storyboard. The
-     host toggles between `draw` (the editorial original) and this one. */
-  alt?: Readonly<{ title: string; draw: FigureDraw }>
   /* A storyboard figure: the reader steps through these instead of watching
      continuous motion. Each frame redraws as a still, so nothing moves under
      the labels. */
