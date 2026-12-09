@@ -1,3 +1,15 @@
+import {
+  altBackground,
+  altRng,
+  CANDY,
+  chunkPath,
+  rr,
+  sceneText,
+  titleBlock,
+  toyDot,
+  toyPanel,
+  TOY,
+} from './alt-kernel'
 import { Plot } from './kernel'
 import type { Frame, PlaceEntry, Projection } from './kernel'
 import type { FigureCanvas, FigureControl, FigureParams, FigureSpec, FrameState } from './types'
@@ -1047,6 +1059,475 @@ const cybControls: ReadonlyArray<FigureControl> = [
 
 const figureHeight = (cssWidth: number): number => (cssWidth < 560 ? 360 : 300)
 
+/* Toy-box alternatives for report 04. Same seeded replays underneath:
+   bees become chunky toy bees over a sunflower meadow, cluster counts
+   become stacks of honey pots, the Halloy ODE becomes twin fish tanks,
+   and the β sweep becomes a seesaw with a tipping ribbon on top. */
+
+const drawAltBee = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const n = numberParam(params, 'bee-n', 20)
+  const wmax = numberParam(params, 'bee-wmax', 45)
+  const phase = stringParam(params, 'lamp-phase', '2')
+  const light = lightFor(phase)
+  const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
+  const { robots, history } = simulateBees(BEE_W, BEE_H, n, wmax, phase, ticks)
+
+  altBackground(g, '#fef9c3', '#dcfce7', {
+    seed: 21,
+    speckles: 80,
+    speckleColor: '#22c55e',
+    maxR: 2,
+  })
+  titleBlock(g, 'Blind collisions · finite waits', 'Sunflower Meadow', { accent: '#d97706' })
+
+  const box = { x: 22, y: 84, w: g.w - 44, h: Math.max(130, g.h - 124) }
+  toyPanel(g, box.x, box.y, box.w, box.h, 'rgba(255,255,255,0.72)', 16)
+  const sx = box.w / BEE_W
+  const sy = box.h / BEE_H
+  const px = (x: number): number => box.x + x * sx
+  const py = (y: number): number => box.y + y * sy
+
+  /* Sunflower lamps with light pools scaled by intensity. */
+  const sunflower = (lx: number, ly: number, intensity: number, label: string): void => {
+    if (intensity > 0) {
+      const grad = c.createRadialGradient(lx, ly, 4, lx, ly, 40 + intensity * 55)
+      grad.addColorStop(0, 'rgba(253,224,71,0.55)')
+      grad.addColorStop(1, 'rgba(253,224,71,0)')
+      c.save()
+      c.fillStyle = grad
+      c.beginPath()
+      c.arc(lx, ly, 40 + intensity * 55, 0, TAU)
+      c.fill()
+      c.restore()
+    }
+    c.save()
+    c.translate(lx, ly)
+    c.fillStyle = intensity > 0 ? '#fb923c' : '#94a3b8'
+    for (let k = 0; k < 8; k++) {
+      c.save()
+      c.rotate((k * Math.PI) / 4)
+      c.beginPath()
+      c.ellipse(15, 0, 8, 4.5, 0, 0, TAU)
+      c.fill()
+      c.restore()
+    }
+    c.restore()
+    toyDot(g, lx, ly, 10 + intensity * 3, intensity > 0 ? '#92400e' : '#64748b')
+    sceneText(g, label, lx, ly + 34, {
+      size: 12,
+      weight: 700,
+      font: 'mono',
+      align: 'center',
+      color: '#92400e',
+    })
+  }
+  const lamps = lampPositions(BEE_W, BEE_H)
+  sunflower(px(lamps.left.x), py(lamps.left.y), light.left, `left ×${light.left}`)
+  sunflower(px(lamps.right.x), py(lamps.right.y), light.right, `right ×${light.right}`)
+
+  /* Toy bees: striped ellipses in flight, tucked rings while waiting. */
+  robots.forEach((bee) => {
+    const x = px(bee.x)
+    const y = py(bee.y)
+    if (bee.wait > 0) {
+      toyDot(g, x, y, 6, TOY.amber)
+      sceneText(g, 'z', x + 7, y - 6, { size: 12, weight: 700, color: '#0369a1' })
+      return
+    }
+    c.save()
+    c.translate(x, y)
+    c.rotate(-bee.angle)
+    c.fillStyle = 'rgba(255,255,255,0.65)'
+    c.beginPath()
+    c.ellipse(-2, -6, 6, 3.4, -0.6, 0, TAU)
+    c.fill()
+    c.beginPath()
+    c.ellipse(2, 6, 6, 3.4, 0.6, 0, TAU)
+    c.fill()
+    c.beginPath()
+    c.ellipse(0, 0, 8, 5, 0, 0, TAU)
+    c.fillStyle = '#fde68a'
+    c.fill()
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2
+    c.stroke()
+    c.beginPath()
+    c.moveTo(-2.5, -4.6)
+    c.lineTo(-2.5, 4.6)
+    c.moveTo(2, -5)
+    c.lineTo(2, 5)
+    c.stroke()
+    c.restore()
+  })
+
+  const last = history.at(-1) ?? { left: 0, right: 0 }
+  sceneText(g, `waiting — left ${last.left} · right ${last.right} · tick ${ticks}`, 22, g.h - 10, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    color: '#475569',
+  })
+}
+
+const drawAltBeeTs = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const n = numberParam(params, 'bee-n', 20)
+  const wmax = numberParam(params, 'bee-wmax', 45)
+  const phase = stringParam(params, 'lamp-phase', '2')
+  const ticks = Math.round(clamp(frame.t, 0, 1) * BEE_TICKS)
+  const { robots, history } = simulateBees(BEE_W, BEE_H, n, wmax, phase, ticks)
+  const last = history.at(-1) ?? { left: 0, right: 0 }
+  const maxN = Math.max(10, robots.length)
+
+  altBackground(g, '#fff7ed', '#fdf2f8', {
+    seed: 22,
+    speckles: 44,
+    speckleColor: '#f59e0b',
+    maxR: 2,
+  })
+  titleBlock(g, 'Cluster counts over ticks', 'Honey-Pot Tally', { accent: TOY.coral })
+
+  const groundY = g.h - 58
+  const topY = 96
+  /* Faint count ribbons behind the stacks. */
+  const ribbon = (get: (s: BeeSample) => number, color: string): void => {
+    const pts = history.map(
+      (s, i) =>
+        [
+          36 + (i / Math.max(1, history.length - 1)) * (g.w - 72),
+          groundY - 8 - (get(s) / maxN) * (groundY - topY - 46),
+        ] as const,
+    )
+    chunkPath(g, pts, color, 3.5, { alpha: 0.35 })
+  }
+  ribbon((s) => s.left, TOY.sky)
+  ribbon((s) => s.right, TOY.pink)
+
+  const pot = (cx: number, count: number, fill: string, name: string): void => {
+    const c = g.ctx
+    const potW = Math.min(104, g.w * 0.22)
+    const potTop = topY + 28
+    const potH = Math.max(60, groundY - 18 - potTop)
+    const frac = Math.max(0, Math.min(1, count / maxN))
+    const fillH = frac * potH
+    const x0 = cx - potW / 2
+    /* Empty pot outline (dashed) with the honey fill rising from the base. */
+    rr(g, x0, potTop, potW, potH, 14)
+    c.fillStyle = 'rgba(255,255,255,0.55)'
+    c.fill()
+    c.strokeStyle = '#94a3b8'
+    c.lineWidth = 2
+    c.setLineDash([6, 5])
+    c.stroke()
+    c.setLineDash([])
+    if (fillH > 3) {
+      c.save()
+      rr(g, x0 + 3, potTop + 3, potW - 6, potH - 6, 12)
+      c.clip()
+      c.fillStyle = fill
+      c.fillRect(x0 + 3, potTop + potH - fillH, potW - 6, fillH)
+      c.fillStyle = 'rgba(255,255,255,0.5)'
+      c.fillRect(x0 + 10, potTop + potH - fillH + 6, 12, Math.max(8, fillH - 14))
+      c.restore()
+      const wave: Array<readonly [number, number]> = []
+      for (let i = 0; i <= 16; i++) {
+        const u = i / 16
+        wave.push([x0 + 5 + u * (potW - 10), potTop + potH - fillH + Math.sin(u * 14) * 2])
+      }
+      chunkPath(g, wave, fill, 3.5)
+    }
+    rr(g, x0, potTop, potW, potH, 14)
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2.5
+    c.stroke()
+    sceneText(g, `${name} ${count}`, cx, potTop - 14, {
+      size: 17,
+      weight: 700,
+      align: 'center',
+      color: TOY.ink,
+    })
+    sceneText(g, `${maxN}`, cx + potW / 2 + 8, potTop + 4, {
+      size: 12,
+      weight: 600,
+      font: 'mono',
+      align: 'left',
+      color: '#94a3b8',
+    })
+    sceneText(g, '0', cx + potW / 2 + 8, potTop + potH, {
+      size: 12,
+      weight: 600,
+      font: 'mono',
+      align: 'left',
+      color: '#94a3b8',
+    })
+  }
+  pot(g.w * 0.3, Math.min(last.left, maxN), TOY.amber, 'left')
+  pot(g.w * 0.7, Math.min(last.right, maxN), TOY.pink, 'right')
+  sceneText(g, `lamp phase ${phase} · tick ${ticks} of ${BEE_TICKS}`, 22, g.h - 12, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    color: '#475569',
+  })
+}
+
+const drawAltCybOde = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const M = numberParam(params, 'cyb-m', 4)
+  const beta = numberParam(params, 'cyb-beta', 1.2)
+  const shelter = numberParam(params, 'cyb-s', 20)
+  const result = simulateHalloy(M, beta, shelter)
+  const cross = findCross(result.trace)
+  const crossT = cross ? cross.min : 90
+  const moment = odeMoment(frame.t, crossT)
+  const shown = result.trace.filter((s) => s.min <= moment + 1e-9)
+  const last = shown.at(-1) ?? { min: 0, x1: 0, x2: 0, r1: 0 }
+
+  altBackground(g, '#e0f2fe', '#fef9c3', {
+    seed: 23,
+    speckles: 36,
+    speckleColor: '#0ea5e9',
+    maxR: 2,
+  })
+  titleBlock(g, `Halloy shelter ODE · M = ${M} · beta = ${beta.toFixed(1)}`, 'Twin Fish Tanks', {
+    accent: TOY.sky,
+  })
+
+  const tank = (
+    tx: number,
+    name: string,
+    bugs: number,
+    water: string,
+    robotCount: number,
+  ): void => {
+    const tw = (g.w - 56) / 2
+    const ty = 92
+    const th = Math.max(130, g.h - 150)
+    toyPanel(g, tx, ty, tw, th, '#ffffff', 14)
+    const frac = clamp(bugs / 16, 0, 1)
+    const waterH = frac * (th - 52)
+    const wy = ty + th - 12 - waterH
+    c.save()
+    c.globalAlpha = 0.55
+    c.fillStyle = water
+    rr(g, tx + 8, wy, tw - 16, waterH + 4, 10)
+    c.fill()
+    c.restore()
+    /* Wavy surface. */
+    const wave: Array<readonly [number, number]> = []
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24
+      wave.push([tx + 10 + u * (tw - 20), wy + Math.sin(u * 18) * 2.5])
+    }
+    chunkPath(g, wave, water, 3)
+    /* Cockroach beetles settled in the water, deterministic spots. */
+    const rand = altRng(Math.round(tx) + Math.round(bugs * 10))
+    const nBugs = Math.round(bugs)
+    for (let i = 0; i < nBugs; i++) {
+      const bx = tx + 16 + rand() * (tw - 32)
+      const by = Math.max(wy + 10, ty + th - 22 - rand() * Math.max(8, waterH - 14))
+      c.save()
+      c.fillStyle = '#78350f'
+      c.beginPath()
+      c.ellipse(bx, by, 5.5, 4, rand() * 0.8 - 0.4, 0, TAU)
+      c.fill()
+      c.strokeStyle = '#451a03'
+      c.lineWidth = 1.4
+      c.beginPath()
+      c.moveTo(bx - 5, by - 3)
+      c.lineTo(bx - 8, by - 6)
+      c.moveTo(bx + 5, by - 3)
+      c.lineTo(bx + 8, by - 6)
+      c.stroke()
+      c.restore()
+    }
+    /* Robots sitting in this shelter (rounded bots with a cyclops light). */
+    for (let i = 0; i < Math.round(robotCount); i++) {
+      const bx = tx + 18 + i * 20
+      const by = ty + th - 20
+      rr(g, bx - 7, by - 9, 14, 12, 4)
+      c.fillStyle = '#94a3b8'
+      c.fill()
+      c.strokeStyle = TOY.ink
+      c.lineWidth = 2
+      c.stroke()
+      toyDot(g, bx, by - 3, 2.4, '#fef08a', { ring: TOY.ink })
+    }
+    sceneText(g, name, tx + tw / 2, ty + 24, {
+      size: 14,
+      weight: 700,
+      align: 'center',
+    })
+    sceneText(g, bugs.toFixed(1), tx + tw / 2, ty + 52, {
+      size: 24,
+      weight: 700,
+      align: 'center',
+      color: '#0369a1',
+    })
+  }
+  tank(22, 'LIGHT shelter', last.x1, TOY.sky, last.r1)
+  tank(22 + (g.w - 56) / 2 + 12, 'DARK shelter', last.x2, '#a5b4fc', 0)
+
+  if (cross && frame.t > 0.3 && frame.t < 0.72) {
+    toyDot(g, g.w / 2, 84, 5, TOY.coral)
+    sceneText(g, `crossover ${cross.min.toFixed(0)} min`, g.w / 2, 76, {
+      size: 12,
+      weight: 700,
+      align: 'center',
+      color: TOY.coral,
+    })
+  }
+  sceneText(g, `t = ${moment.toFixed(0)} min · robots in light: ${last.r1.toFixed(1)}`, 22, g.h - 10, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    color: '#475569',
+  })
+}
+
+const drawAltCybSweep = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const M = numberParam(params, 'cyb-m', 4)
+  const beta = numberParam(params, 'cyb-beta', 1.2)
+  const shelter = numberParam(params, 'cyb-s', 20)
+  const betas = Array.from({ length: 21 }, (_, i) => i / 10)
+  const lineFor = (count: number): ReadonlyArray<SharePoint> =>
+    betas.map((value) => {
+      const run = simulateHalloy(count, value, shelter)
+      const total = run.finalX1 + run.finalX2
+      return { beta: value, share: total > 0.1 ? run.finalX1 / total : 0.5 }
+    })
+  const active = lineFor(M)
+  const base = lineFor(0)
+  const tip = findTip(active)
+  const firstShare = active[0]?.share ?? 0.5
+  const lastShare = active.at(-1)?.share ?? 0.5
+  const flat = Math.abs(lastShare - firstShare) < 0.06
+  const t = clamp(frame.t, 0, 1)
+  const probe = clamp(t <= 0.5 ? tip - (0.5 - t) * 1.3 : tip + (t - 0.5) * 1.3, 0.04, 1.96)
+  const probeShare = interpolateShare(active, probe)
+
+  altBackground(g, '#e0e7ff', '#fef9c3', {
+    seed: 24,
+    speckles: 40,
+    speckleColor: '#8b5cf6',
+    maxR: 2,
+  })
+  titleBlock(g, 'Final light share vs pheromone acceptance', 'Tipping Seesaw', {
+    accent: TOY.violet,
+  })
+
+  /* Ribbon: the sweep curve with the tipping star and the story probe. */
+  const rbox = { x: 34, y: 84, w: g.w - 68, h: Math.max(80, Math.floor((g.h - 110) * 0.36)) }
+  toyPanel(g, rbox.x - 10, rbox.y - 8, rbox.w + 20, rbox.h + 26, 'rgba(255,255,255,0.75)', 14)
+  const rx = (b: number): number => rbox.x + (b / 2) * rbox.w
+  const ry = (s: number): number => rbox.y + rbox.h - s * rbox.h
+  chunkPath(
+    g,
+    base.map((q) => [rx(q.beta), ry(q.share)] as const),
+    TOY.orange,
+    3.5,
+    { dash: [7, 6], alpha: 0.8 },
+  )
+  chunkPath(
+    g,
+    active.map((q) => [rx(q.beta), ry(q.share)] as const),
+    TOY.sky,
+    4.5,
+  )
+  if (!flat) {
+    toyDot(g, rx(tip), ry(interpolateShare(active, tip)), 7, TOY.coral)
+    sceneText(g, `tip β* ${tip.toFixed(2)}`, rx(tip), ry(interpolateShare(active, tip)) - 14, {
+      size: 12,
+      weight: 700,
+      align: 'center',
+      color: TOY.coral,
+    })
+  }
+  toyDot(g, rx(probe), ry(probeShare), 6, TOY.ink)
+  chunkPath(
+    g,
+    [
+      [rx(beta), rbox.y - 4],
+      [rx(beta), rbox.y + rbox.h + 6],
+    ],
+    TOY.ink,
+    2.5,
+    { dash: [4, 5], halo: false },
+  )
+  sceneText(g, `your β ${beta.toFixed(1)}`, rx(beta) + 10, rbox.y + 18, {
+    size: 12,
+    weight: 700,
+    font: 'mono',
+    align: 'left',
+  })
+  sceneText(g, 'β →', rbox.x + rbox.w, rbox.y - 14, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    align: 'right',
+    color: '#475569',
+  })
+
+  /* Seesaw: plank tips toward the fuller cup; cups fill with the share. */
+  const cy = Math.min(g.h - 60, rbox.y + rbox.h + 64)
+  const half = Math.min(140, g.w * 0.28)
+  const tilt = (0.5 - probeShare) * 0.42
+  const dx = Math.cos(tilt) * half
+  const dy = Math.sin(tilt) * half
+  const leftEnd: readonly [number, number] = [g.w / 2 - dx, cy + dy]
+  const rightEnd: readonly [number, number] = [g.w / 2 + dx, cy - dy]
+  c.save()
+  c.fillStyle = TOY.violet
+  c.beginPath()
+  c.moveTo(g.w / 2 - 22, cy + 40)
+  c.lineTo(g.w / 2 + 22, cy + 40)
+  c.lineTo(g.w / 2, cy + 4)
+  c.closePath()
+  c.fill()
+  c.strokeStyle = TOY.ink
+  c.lineWidth = 2.5
+  c.stroke()
+  c.restore()
+  chunkPath(g, [leftEnd, rightEnd], TOY.violet, 8)
+  const cup = (end: readonly [number, number], share: number, fill: string, name: string): void => {
+    const cw = 56
+    const chh = 38
+    const x = end[0] - cw / 2
+    const y = end[1] + 10
+    rr(g, x, y, cw, chh, 8)
+    c.fillStyle = '#ffffff'
+    c.fill()
+    c.save()
+    rr(g, x + 3, y + 3, cw - 6, chh - 6, 6)
+    c.clip()
+    rr(g, x + 3, y + chh - 3 - share * (chh - 6), cw - 6, share * (chh - 6), 4)
+    c.fillStyle = fill
+    c.fill()
+    c.restore()
+    rr(g, x, y, cw, chh, 8)
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2.5
+    c.stroke()
+    sceneText(g, name, end[0], end[1] - 14, { size: 12, weight: 700, align: 'center' })
+    sceneText(g, `${Math.round(share * 100)}%`, end[0], y + chh / 2 + 5, {
+      size: 14,
+      weight: 700,
+      align: 'center',
+    })
+  }
+  cup(leftEnd, 1 - probeShare, '#94a3b8', 'dark')
+  cup(rightEnd, probeShare, TOY.amber, 'light')
+  if (flat) {
+    sceneText(g, 'no robots — β cannot tip this seesaw', g.w / 2, cy + 62, {
+      size: 12,
+      weight: 700,
+      align: 'center',
+      color: '#475569',
+    })
+  }
+}
+
 export const figures04: ReadonlyArray<FigureSpec> = [
   {
     id: 'canvas-bee',
@@ -1073,6 +1554,7 @@ export const figures04: ReadonlyArray<FigureSpec> = [
       },
     ],
     draw: drawBeeArena,
+    alt: { title: 'Sunflower Meadow — toy BEECLUST', draw: drawAltBee },
   },
   {
     id: 'canvas-bee-ts',
@@ -1095,6 +1577,7 @@ export const figures04: ReadonlyArray<FigureSpec> = [
       },
     ],
     draw: drawBeeSeries,
+    alt: { title: 'Honey-Pot Tally — toy cluster counts', draw: drawAltBeeTs },
   },
   {
     id: 'canvas-cyb-ode',
@@ -1117,6 +1600,7 @@ export const figures04: ReadonlyArray<FigureSpec> = [
       },
     ],
     draw: drawCybOde,
+    alt: { title: 'Twin Fish Tanks — toy shelter ODE', draw: drawAltCybOde },
   },
   {
     id: 'canvas-cyb-sweep',
@@ -1139,6 +1623,7 @@ export const figures04: ReadonlyArray<FigureSpec> = [
       },
     ],
     draw: drawCybSweep,
+    alt: { title: 'Tipping Seesaw — toy pheromone sweep', draw: drawAltCybSweep },
   },
 ]
 

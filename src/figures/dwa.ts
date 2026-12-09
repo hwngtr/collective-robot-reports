@@ -8,6 +8,19 @@
    is hairline rule; the chosen mark is data; names are serif, numbers mono,
    and the note is muted serif. */
 
+import {
+  altBackground,
+  chunkPath,
+  makeProject,
+  ramp,
+  rr,
+  sceneText,
+  titleBlock,
+  toyDot,
+  toyPanel,
+  TOY,
+  TOYHEAT,
+} from './alt-kernel'
 import { Plot, type Projection } from './kernel'
 import type { FigureCanvas, FigureParams, FigureSpec, FrameState } from './types'
 
@@ -301,8 +314,12 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   /* The world gets its own column on desktop, outside the velocity frame,
      so it never covers the surface or the labels. */
   const worldPanel = !compact
+  /* On a phone plate the world becomes a bottom strip under the velocity
+     plot instead of a side column: the plot box gives up 104px of height
+     so the strip never overlays the surface or its labels. */
+  const stripReserve = compact ? 104 : 0
   const p = Plot.axes(g, {
-    box: { x: 52, y: 40, w: g.w - 70 - (worldPanel ? WORLD_RESERVE : 0), h: g.h - 92 },
+    box: { x: 52, y: 40, w: g.w - 70 - (worldPanel ? WORLD_RESERVE : 0), h: g.h - 92 - stripReserve },
     x: [-0.9, 0.9],
     y: [0, 0.9],
     xLabel: '\u03c9 [rad/s]',
@@ -450,11 +467,18 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
 
   /* The world gets its own column: the chosen arc back in the room it was
      rolled in, never over the velocity surface. */
-  if (worldPanel) {
-    const box = { x: F.right + 18, y: F.top + 2, w: 158, h: 116 }
-    const captionH = 16
+  if (worldPanel || compact) {
+    const box = worldPanel
+      ? { x: F.right + 18, y: F.top + 2, w: 158, h: 116 }
+      : { x: 18, y: F.bottom + 30, w: g.w - 36, h: g.h - 24 - (F.bottom + 30) }
+    const captionH = compact ? 14 : 16
     const fit = Plot.fit(g, {
-      box: { x: box.x, y: box.y + captionH, w: box.w, h: box.h - captionH },
+      box: {
+        x: box.x,
+        y: box.y + captionH,
+        w: box.w,
+        h: box.h - captionH - (compact ? 20 : 0),
+      },
       x: [0.2, 3.05],
       y: [0.85, 2.75],
     })
@@ -521,11 +545,11 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
     c.beginPath()
     c.arc(fit.x(WORLD.goal.x), fit.y(WORLD.goal.y), 1.5, 0, Math.PI * 2)
     c.fill()
-    Plot.text(c, 'goal', fit.x(WORLD.goal.x) - 7, fit.y(WORLD.goal.y) - 5, {
+    Plot.text(c, 'goal', fit.x(WORLD.goal.x) + 8, fit.y(WORLD.goal.y) - 5, {
       size: Plot.SIZE.tick,
       weight: 300,
       color: MUTED,
-      align: 'right',
+      align: 'left',
       baseline: 'bottom',
       font: Plot.SERIF,
     })
@@ -585,6 +609,192 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   )
 }
 
+/* Toy-box alternative: a toy city. The world panel becomes pastel city
+   blocks with a chunky toy car; every candidate arc is a crayon trail, the
+   brakes-crossed ones faint coral dashes; the velocity window is a toy
+   calculator whose tiles heat up with J. Same rollouts, same argmax. */
+const drawAltDwa = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const t = clamp01(frame.t)
+  const w3 = Math.round(numberParam(params, 'dwa-w3', 0.45) / W3_STEP) * W3_STEP
+  const candidates = sampleWindow(w3)
+  let best: Candidate | undefined
+  let lo = Infinity
+  let hi = -Infinity
+  candidates.forEach((q) => {
+    if (!q.admissible) return
+    lo = Math.min(lo, q.j)
+    hi = Math.max(hi, q.j)
+    if (!best || prefers(q, best)) best = q
+  })
+  const chosen = best ?? candidates[0]
+  const norm = (q: Candidate): number =>
+    q.admissible && Number.isFinite(lo) && hi > lo ? clamp01((q.j - lo) / (hi - lo)) : 0
+
+  altBackground(g, '#dbeafe', '#fef9c3', {
+    seed: 9,
+    speckles: 36,
+    speckleColor: '#0ea5e9',
+    maxR: 2,
+  })
+  titleBlock(g, 'Dynamic window · chasing the best arc', 'Toy City Drive', {
+    accent: TOY.coral,
+  })
+
+  const wide = g.w >= 560
+  const worldBox = wide
+    ? { x: 22, y: 82, w: Math.floor((g.w - 56) * 0.54), h: g.h - 104 }
+    : { x: 22, y: 82, w: g.w - 44, h: Math.max(120, Math.floor((g.h - 104) * 0.52)) }
+  const calcBox = wide
+    ? {
+        x: 22 + worldBox.w + 14,
+        y: 82,
+        w: g.w - 44 - worldBox.w - 14,
+        h: g.h - 104,
+      }
+    : {
+        x: 22,
+        y: 82 + worldBox.h + 12,
+        w: g.w - 44,
+        h: g.h - 104 - worldBox.h - 12,
+      }
+
+  /* City panel: roads, blocks, goal target, crayon arcs, toy car. */
+  toyPanel(g, worldBox.x, worldBox.y, worldBox.w, worldBox.h, '#ffffff', 14)
+  const p = makeProject(worldBox, [0.2, 3.05], [0.85, 2.75])
+  const road = (x0: number, y0: number, x1: number, y1: number): void => {
+    chunkPath(
+      g,
+      [
+        [p.x(x0), p.y(y0)],
+        [p.x(x1), p.y(y1)],
+      ],
+      '#e2e8f0',
+      13,
+      { halo: false },
+    )
+  }
+  road(0.2, 1.85, 3.05, 1.85)
+  road(1.55, 0.85, 1.55, 2.75)
+  const arcPts = (v: number, w: number): Array<readonly [number, number]> => {
+    const pts: Array<readonly [number, number]> = []
+    for (let k = 0; k <= 20; k++) {
+      const pose = poseAt(v, w, (HORIZON * k) / 20)
+      pts.push([p.x(pose.x), p.y(pose.y)])
+    }
+    return pts
+  }
+  if (t >= 0.5 && chosen) {
+    candidates.forEach((q, i) => {
+      if (!q.admissible) {
+        if (i % 12 === 0)
+          chunkPath(g, arcPts(q.v, q.w), TOY.coral, 2, { alpha: 0.3, dash: [5, 5] })
+        return
+      }
+      if (q === chosen) return
+      chunkPath(g, arcPts(q.v, q.w), TOY.teal, 2.5, {
+        alpha: 0.25 + norm(q) * 0.5,
+      })
+    })
+    /* The chosen arc goes on last so the fan never buries it. */
+    if (t >= 0.85 && chosen) {
+      chunkPath(g, arcPts(chosen.v, chosen.w), TOY.coral, 6)
+    }
+  }
+  WORLD.obs.forEach((o) => {
+    const r = Math.max(8, o.r * p.k)
+    rr(g, p.x(o.x) - r, p.y(o.y) - r, r * 2, r * 2, 7)
+    c.fillStyle = TOY.violet
+    c.fill()
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2.5
+    c.stroke()
+    c.fillStyle = '#ffffff'
+    ;[-0.35, 0.35].forEach((fx) => {
+      ;[-0.35, 0.35].forEach((fy) => {
+        c.beginPath()
+        c.arc(p.x(o.x) + fx * r, p.y(o.y) + fy * r, Math.max(1.6, r * 0.16), 0, Math.PI * 2)
+        c.fill()
+      })
+    })
+  })
+  toyDot(g, p.x(WORLD.goal.x), p.y(WORLD.goal.y), 10, '#ffffff', { ring: TOY.coral })
+  toyDot(g, p.x(WORLD.goal.x), p.y(WORLD.goal.y), 4.5, TOY.coral, { ring: TOY.coral })
+  sceneText(g, 'goal', p.x(WORLD.goal.x), p.y(WORLD.goal.y) - 16, {
+    size: 12,
+    weight: 700,
+    align: 'center',
+    color: TOY.coral,
+  })
+  /* Toy car at the start pose. */
+  c.save()
+  c.translate(p.x(WORLD.start.x), p.y(WORLD.start.y))
+  c.rotate(-WORLD.start.th)
+  rr(g, -15, -8.5, 30, 17, 6)
+  c.fillStyle = TOY.amber
+  c.fill()
+  c.strokeStyle = TOY.ink
+  c.lineWidth = 2.5
+  c.stroke()
+  rr(g, -6, -5.5, 12, 11, 4)
+  c.fillStyle = TOY.sky
+  c.fill()
+  c.stroke()
+  c.restore()
+
+  /* Toy calculator: the (ω, v) window as heat tiles. */
+  toyPanel(g, calcBox.x, calcBox.y, calcBox.w, calcBox.h, '#ffffff', 14)
+  sceneText(g, 'toy calculator · J(v, ω)', calcBox.x + 14, calcBox.y + 22, {
+    size: 12,
+    weight: 700,
+    font: 'mono',
+    color: '#475569',
+  })
+  const win = dynamicWindow()
+  const gx = calcBox.x + 30
+  const gy = calcBox.y + (wide ? 32 : 50)
+  const gw = calcBox.w - 44
+  const gh = calcBox.h - (wide ? 66 : 84)
+  const cellW = gw / NW
+  const cellH = gh / NV
+  candidates.forEach((q, idx) => {
+    const i = idx % NW
+    const j = Math.floor(idx / NW)
+    const x = gx + i * cellW
+    const y = gy + (NV - 1 - j) * cellH
+    rr(g, x + 1.5, y + 1.5, cellW - 3, cellH - 3, 5)
+    c.fillStyle = !q.admissible ? '#e2e8f0' : t >= 0.3 ? ramp(TOYHEAT, norm(q)) : '#f1f5f9'
+    c.fill()
+    c.strokeStyle = q === chosen && t >= 0.85 ? TOY.ink : '#cbd5e1'
+    c.lineWidth = q === chosen && t >= 0.85 ? 3.5 : 1.2
+    c.stroke()
+    if (!q.admissible) {
+      sceneText(g, '×', x + cellW / 2, y + cellH / 2 + 4, {
+        size: 12,
+        weight: 700,
+        align: 'center',
+        color: TOY.coral,
+      })
+    }
+  })
+  sceneText(g, `ω ${win.w[0].toFixed(1)}…${win.w[1].toFixed(1)} →`, gx + gw / 2, calcBox.y + calcBox.h - 9, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    align: 'center',
+    color: '#475569',
+  })
+  if (chosen && t >= 0.85) {
+    sceneText(
+      g,
+      `picked v ${chosen.v.toFixed(2)} · ω ${chosen.w.toFixed(2)}`,
+      wide ? calcBox.x + calcBox.w - 14 : calcBox.x + 14,
+      wide ? calcBox.y + 22 : calcBox.y + 38,
+      { size: 12, weight: 700, align: wide ? 'right' : 'left', color: TOY.coral },
+    )
+  }
+}
+
 export const dwaFigure: FigureSpec = {
   id: 'canvas-dwa',
   title: 'Clearance gain trades speed against obstacle distance',
@@ -617,8 +827,9 @@ export const dwaFigure: FigureSpec = {
       t: 1,
     },
   ],
-  height: (cssWidth) => (cssWidth < 560 ? 340 : Math.min(440, Math.max(300, cssWidth * 0.5))),
+  height: (cssWidth) => (cssWidth < 560 ? 400 : Math.min(440, Math.max(300, cssWidth * 0.5))),
   draw,
+  alt: { title: 'Toy City Drive — crayon arcs and a J calculator', draw: drawAltDwa },
 }
 
 /* The planner core is pure and exported so numeric checks can drive it. */

@@ -45,15 +45,25 @@ export type FigureFrame = Readonly<{ caption: string; t: number }>
    receive index 0 and t 0. */
 export type FrameState = Readonly<{ index: number; t: number }>
 
+export type FigureDraw = (
+  canvas: FigureCanvas,
+  params: FigureParams,
+  frame: FrameState,
+) => void
+
 export type FigureSpec = Readonly<{
   id: string
   title: string
   summary: string
   controls: ReadonlyArray<FigureControl>
+  /* An alternative rendering of the same simulation: different objects,
+     different visual language, identical parameters and storyboard. The
+     host toggles between `draw` (the editorial original) and this one. */
+  alt?: Readonly<{ title: string; draw: FigureDraw }>
   /* A storyboard figure: the reader steps through these instead of watching
      continuous motion. Each frame redraws as a still, so nothing moves under
      the labels. */
   frames?: ReadonlyArray<FigureFrame>
   height?: (cssWidth: number) => number
-  draw: (canvas: FigureCanvas, params: FigureParams, frame: FrameState) => void
+  draw: FigureDraw
 }>

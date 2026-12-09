@@ -511,6 +511,59 @@ figure-view {
   height: auto;
 }
 
+/* Original ↔ Alternative: a quiet segmented switch above the plate. The
+   alternative scenes paint their own ground, so the plate chrome stays the
+   site's in both modes — only the canvas changes. */
+.figure-mode-toggle {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.55rem;
+}
+
+.figure-mode-toggle-inner {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  background: var(--ground);
+}
+
+.figure-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  padding: 0.32rem 0.7rem;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.figure-mode-btn + .figure-mode-btn {
+  border-left: 1px solid var(--rule);
+}
+
+.figure-mode-btn:hover {
+  color: var(--ink);
+}
+
+.figure-mode-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.figure-mode-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+figure-view.is-alt .figure-canvas {
+  background: #0d1117;
+}
+
+.formula-plot .figure-mode-toggle {
+  margin-bottom: 0.4rem;
+}
+
 .figure-controls {
   display: flex;
   flex-wrap: wrap;

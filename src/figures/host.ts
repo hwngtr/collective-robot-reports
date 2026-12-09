@@ -95,6 +95,8 @@ export class FigureViewElement extends HTMLElement {
   #displayT = 0
   #motion = 0
   #reveal = 1
+  /* Original (editorial) or alternative (scene) rendering of this figure. */
+  #alt = false
 
   get figureId(): string {
     return this.#figureId
@@ -237,6 +239,62 @@ export class FigureViewElement extends HTMLElement {
       this.#syncStory(frames ?? [], count, caption, previous, next)
     }
 
+    /* Original ↔ Alternative toggle. Both renderings consume the same
+       controls and storyboard; only the paint differs. The choice is kept
+       per figure in localStorage so a reader who prefers the scenes does
+       not have to re-pick on every visit. */
+    const modeToggle = spec.alt ? document.createElement('div') : null
+    if (modeToggle && spec.alt) {
+      const altSpec = spec.alt
+      modeToggle.className = 'figure-mode-toggle'
+      const inner = document.createElement('div')
+      inner.className = 'figure-mode-toggle-inner'
+      inner.setAttribute('role', 'group')
+      inner.setAttribute('aria-label', 'Visualization style')
+      const originalBtn = document.createElement('button')
+      originalBtn.type = 'button'
+      originalBtn.className = 'figure-mode-btn'
+      originalBtn.textContent = 'Original'
+      const altBtn = document.createElement('button')
+      altBtn.type = 'button'
+      altBtn.className = 'figure-mode-btn'
+      altBtn.textContent = 'Alternative'
+      inner.append(originalBtn, altBtn)
+      modeToggle.appendChild(inner)
+      try {
+        this.#alt = globalThis.localStorage?.getItem(`collective-alt:${spec.id}`) === '1'
+      } catch {
+        this.#alt = false
+      }
+      const syncMode = () => {
+        originalBtn.setAttribute('aria-pressed', String(!this.#alt))
+        altBtn.setAttribute('aria-pressed', String(this.#alt))
+        this.classList.toggle('is-alt', this.#alt)
+        canvas.setAttribute(
+          'aria-label',
+          this.#alt
+            ? `${altSpec.title}. ${this.#label || spec.summary}`
+            : this.#label || spec.summary,
+        )
+      }
+      const choose = (alt: boolean) => {
+        this.#alt = alt
+        try {
+          globalThis.localStorage?.setItem(`collective-alt:${spec.id}`, alt ? '1' : '0')
+        } catch {
+          /* Private mode and friends: the toggle still works in-session. */
+        }
+        syncMode()
+        this.#figure?.redraw()
+      }
+      originalBtn.addEventListener('click', () => choose(false))
+      altBtn.addEventListener('click', () => choose(true))
+      syncMode()
+    } else {
+      this.#alt = false
+      this.classList.remove('is-alt')
+    }
+
     const frameState = () => {
       const frames = this.#compact ? undefined : spec.frames
       return { index: this.#frame, t: this.#displayT }
@@ -246,7 +304,7 @@ export class FigureViewElement extends HTMLElement {
       height: (cssWidth) =>
         spec.height ? spec.height(cssWidth) : Math.max(240, Math.min(420, cssWidth * 0.55)),
       draw: (g) =>
-        spec.draw(
+        (this.#alt && spec.alt ? spec.alt.draw : spec.draw)(
           { ctx: g.ctx, w: g.w, h: g.h, dpr: g.dpr, canvas: g.canvas },
           { ...paramsFromControls(controls), reveal: this.#reveal },
           frameState(),
@@ -282,6 +340,7 @@ export class FigureViewElement extends HTMLElement {
     controls.addEventListener('change', onControl)
 
     const parts: Array<HTMLElement> = []
+    if (modeToggle) parts.push(modeToggle)
     if (!this.#compact && spec.controls.length > 0) parts.push(controls)
     parts.push(canvas)
     if (story) parts.push(story)

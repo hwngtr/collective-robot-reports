@@ -8,6 +8,17 @@
    paths and the marks are data; names are serif, numbers mono, and the note is
    muted serif. */
 
+import {
+  altBackground,
+  chunkPath,
+  makeProject,
+  ramp,
+  sceneText,
+  titleBlock,
+  toyDot,
+  TOY,
+  TOYHEAT,
+} from './alt-kernel'
 import { Plot, type PlaceEntry, type Projection } from './kernel'
 import type { FigureCanvas, FigureParams, FigureSpec, FrameState } from './types'
 
@@ -714,6 +725,124 @@ const draw = (g: FigureCanvas, params: FigureParams, frame: FrameState): void =>
   )
 }
 
+/* Toy-box alternative: layered candy hills. The same potential shades the
+   hills, the descent is a chunky orange trail that stalls in the valley,
+   and the Wavefront flood is a sky-blue slide route around the gumdrops. */
+const drawAltPf = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const z = scenario(stringParam(params, 'plan-mode', 'utrap'))
+  const kr = numberParam(params, 'pf-kr', 260) / 100
+  const rho0 = numberParam(params, 'pf-rho', 58) / 100
+  const t = clamp01(frame.t)
+
+  altBackground(g, '#e0f2fe', '#fef3c7', {
+    seed: 5,
+    speckles: 40,
+    speckleColor: '#f59e0b',
+    maxR: 2,
+  })
+  titleBlock(g, 'Potential field vs wavefront search', 'Candy Hills Escape', {
+    accent: TOY.violet,
+  })
+
+  const box = { x: 22, y: 80, w: g.w - 44, h: Math.max(140, g.h - 116) }
+  const p = makeProject(box, [0, 4.6], [0, 3.4])
+
+  /* Layered paper-cut hills from the true potential, coarse-sampled. */
+  const NX = 92
+  const NY = 68
+  let maxU = 0.001
+  const grid: number[] = []
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NX; i++) {
+      const u = potential((4.6 * i) / (NX - 1), (3.4 * j) / (NY - 1), z, kr, rho0).u
+      grid.push(u)
+      maxU = Math.max(maxU, u)
+    }
+  }
+  const cw = box.w / NX
+  const ch = box.h / NY
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NX; i++) {
+      const u = grid[j * NX + i] ?? 0
+      const level = Math.min(1, u / Math.max(3, maxU * 0.55))
+      c.fillStyle = ramp(TOYHEAT, level)
+      c.globalAlpha = 0.35 + level * 0.55
+      c.fillRect(box.x + i * cw, box.y + (NY - 1 - j) * ch, cw + 1, ch + 1)
+    }
+  }
+  c.globalAlpha = 1
+
+  const descent = descentPath(z, kr, rho0)
+  const flooding = t > 0.85
+  const grown = slicePolyline(descent.path, 0.12 + 0.88 * Math.min(1, t / 0.85))
+  const tip = grown[grown.length - 1] ?? [z.start.x, z.start.y]
+  if (flooding) {
+    const wave = slicePolyline(wavefrontPath(z), Math.min(1, (t - 0.85) / 0.15))
+    chunkPath(
+      g,
+      wave.map((q) => [p.x(q[0]), p.y(q[1])] as const),
+      TOY.sky,
+      6,
+    )
+  }
+  chunkPath(
+    g,
+    grown.map((q) => [p.x(q[0]), p.y(q[1])] as const),
+    TOY.orange,
+    5,
+    { alpha: flooding ? 0.45 : 1 },
+  )
+
+  /* Gumdrops, goal bullseye, start flag. */
+  z.obs.forEach((o) => {
+    toyDot(g, p.x(o.x), p.y(o.y), Math.max(7, o.r * p.k), TOY.violet)
+  })
+  const gx = p.x(z.goal.x)
+  const gy = p.y(z.goal.y)
+  toyDot(g, gx, gy, 13, '#ffffff', { ring: TOY.coral })
+  toyDot(g, gx, gy, 7, TOY.coral, { ring: TOY.coral })
+  toyDot(g, gx, gy, 2.6, '#ffffff', { ring: TOY.coral })
+  sceneText(g, 'goal', gx, gy - 18, { size: 13, weight: 700, align: 'center', color: TOY.coral })
+  toyDot(g, p.x(z.start.x), p.y(z.start.y), 7, TOY.green)
+  sceneText(g, 'start', p.x(z.start.x), p.y(z.start.y) - 12, {
+    size: 12,
+    weight: 700,
+    align: 'center',
+    color: '#15803d',
+  })
+
+  if (t >= 0.85 && !descent.atGoal) {
+    const tx = p.x(tip[0])
+    const ty = p.y(tip[1])
+    c.save()
+    c.strokeStyle = TOY.coral
+    c.lineWidth = 4
+    c.lineCap = 'round'
+    c.beginPath()
+    c.moveTo(tx - 7, ty - 7)
+    c.lineTo(tx + 7, ty + 7)
+    c.moveTo(tx + 7, ty - 7)
+    c.lineTo(tx - 7, ty + 7)
+    c.stroke()
+    c.restore()
+    sceneText(g, 'stuck! F = 0', Math.min(g.w - 110, tx + 12), ty + 4, {
+      size: 13,
+      weight: 700,
+      color: TOY.coral,
+    })
+  }
+  sceneText(
+    g,
+    flooding
+      ? 'The blue slide floods around the hills to the goal.'
+      : 'Rolling downhill (−∇U), the orange trail stalls in the valley.',
+    22,
+    g.h - 10,
+    { size: 12, weight: 600, color: '#475569' },
+  )
+}
+
 export const pfFigure: FigureSpec = {
   id: 'canvas-pf',
   title: 'A U-trap freezes potential-field descent while Wavefront escapes',
@@ -772,6 +901,7 @@ export const pfFigure: FigureSpec = {
   ],
   height: (cssWidth) => (cssWidth < 560 ? 340 : Math.min(440, Math.max(300, cssWidth * 0.5))),
   draw,
+  alt: { title: 'Candy Hills Escape — layered toy terrain', draw: drawAltPf },
 }
 
 /* The planning core is pure and exported so numeric checks can drive it. */

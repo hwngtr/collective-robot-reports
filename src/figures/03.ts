@@ -13,6 +13,18 @@
    stochastic models always run the same fixed-seed, fixed-length simulation
    and only the visible window moves. */
 
+import {
+  altBackground,
+  CANDY,
+  chunkPath,
+  makeProject,
+  rr,
+  sceneText,
+  titleBlock,
+  toyDot,
+  toyPanel,
+  TOY,
+} from './alt-kernel'
 import { Plot, type Box, type Frame, type PlaceEntry, type Projection } from './kernel'
 import type { FigureCanvas, FigureControl, FigureParams, FigureSpec, FrameState } from './types'
 
@@ -1164,6 +1176,169 @@ const urnControls: ReadonlyArray<FigureControl> = [
   },
 ]
 
+/* Toy-box alternative: the pitchfork as playground hills. Stable equilibria
+   are dips where a ball rests (green flags), the unstable middle is a
+   hilltop (coral flag), splitting open as Φ crosses 0.5. A big Φ gauge
+   carries the same number the slider and storyboard carry. */
+const drawAltPhase = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const mode = stringParam(params, 'urn-mode', 'swarm')
+  const slider = numberParam(params, 'urn-phi', PHI_DEFAULT)
+  const phi = Math.abs(slider - PHI_DEFAULT) < 1e-9 ? lerp(0.28, 0.8, frameT(frame)) : slider
+
+  altBackground(g, '#fdf2f8', '#fef9c3', {
+    seed: 6,
+    speckles: 44,
+    speckleColor: '#ec4899',
+    maxR: 2,
+  })
+  titleBlock(g, 'Feedback Φ · pitchfork at 0.5', 'Playground Hills', { accent: TOY.coral })
+
+  const stables: number[] =
+    mode === 'ehrenfest'
+      ? [0.5]
+      : mode === 'eigen'
+        ? [0.03, 0.97]
+        : phi > 0.5
+          ? [stableFraction(phi), 1 - stableFraction(phi)]
+          : [0.5]
+  const unstable = mode === 'swarm' && phi > 0.5 ? 0.5 : null
+
+  const box = { x: 24, y: 92, w: g.w - 48, h: Math.max(130, g.h - 140) }
+  const p = makeProject(box, [0, 1], [0, 1])
+  const gauss = (s: number, mu: number, sig: number): number =>
+    Math.exp(-((s - mu) * (s - mu)) / (2 * sig * sig))
+  /* Valley profile: dips where the ball rests, a hilltop at the unstable
+     middle when the pitchfork has split. */
+  const surf = (s: number): number => {
+    let hgt = 0.62
+    stables.forEach((q) => {
+      hgt -= 0.34 * gauss(s, q, 0.13)
+    })
+    if (unstable !== null) hgt += 0.3 * gauss(s, unstable, 0.15)
+    return hgt
+  }
+  const baseY = box.y + box.h
+  const pts: Array<readonly [number, number]> = []
+  for (let i = 0; i <= 80; i++) {
+    const s = i / 80
+    pts.push([p.x(s), baseY - surf(s) * box.h])
+  }
+  toyPanel(g, box.x, box.y, box.w, box.h, 'rgba(255,254,255,0.55)', 14)
+  c.save()
+  c.globalAlpha = 0.75
+  c.fillStyle = '#bbf7d0'
+  c.beginPath()
+  pts.forEach((pt, i) => {
+    if (i === 0) c.moveTo(pt[0], pt[1])
+    else c.lineTo(pt[0], pt[1])
+  })
+  const lastPt = pts[pts.length - 1]
+  const firstPt = pts[0]
+  if (lastPt && firstPt) {
+    c.lineTo(lastPt[0], baseY - 4)
+    c.lineTo(firstPt[0], baseY - 4)
+  }
+  c.closePath()
+  c.fill()
+  c.restore()
+  chunkPath(g, pts, TOY.teal, 5)
+
+  const flag = (s: number, color: string, label: string, above: boolean): void => {
+    const fx = p.x(s)
+    const fy = baseY - surf(s) * box.h
+    c.save()
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2.5
+    c.beginPath()
+    c.moveTo(fx, fy)
+    c.lineTo(fx, fy - (above ? 26 : 22))
+    c.stroke()
+    c.fillStyle = color
+    c.beginPath()
+    c.moveTo(fx, fy - (above ? 26 : 22))
+    c.lineTo(fx + 15, fy - (above ? 21 : 17))
+    c.lineTo(fx, fy - (above ? 16 : 12))
+    c.closePath()
+    c.fill()
+    c.stroke()
+    c.restore()
+    const ly = above ? fy - 30 : baseY + 20
+    c.save()
+    c.font = '700 12px Georgia, serif'
+    const lw = c.measureText(label).width
+    rr(g, fx + 4 - lw / 2 - 6, ly - 13, lw + 12, 18, 9)
+    c.fillStyle = 'rgba(255,255,255,0.8)'
+    c.fill()
+    c.restore()
+    sceneText(g, label, fx + 4, ly, {
+      size: 12,
+      weight: 700,
+      align: 'center',
+      color,
+    })
+  }
+  stables.forEach((q) => flag(q, '#16a34a', 'stable', true))
+  if (unstable !== null) flag(unstable, TOY.coral, 'unstable hilltop', true)
+
+  /* Resting ball in a dip, plus the noisy hop between dips when split. */
+  const ballS = stables[0] ?? 0.5
+  toyDot(g, p.x(ballS), baseY - surf(ballS) * box.h - 9, 8, TOY.coral)
+  if (stables.length > 1 && frameT(frame) > 0.6) {
+    const a = stables[0] ?? 0.5
+    const b = stables[1] ?? 0.5
+    const hop: Array<readonly [number, number]> = []
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24
+      const s = a + (b - a) * u
+      hop.push([p.x(s), baseY - surf(s) * box.h - 24 - Math.sin(u * Math.PI) * 34])
+    }
+    chunkPath(g, hop, TOY.violet, 3, { dash: [7, 6] })
+    sceneText(g, 'noise hops', p.x(a) + 64, baseY - surf(a) * box.h - 62, {
+      size: 12,
+      weight: 700,
+      align: 'center',
+      color: '#6d28d9',
+    })
+  }
+
+  /* Φ gauge, top-right in the sky. */
+  const gx = g.w - 76
+  const gy = 124
+  c.save()
+  c.beginPath()
+  c.arc(gx, gy, 27, Math.PI * 0.75, Math.PI * 2.25)
+  c.strokeStyle = '#e2e8f0'
+  c.lineWidth = 7
+  c.lineCap = 'round'
+  c.stroke()
+  const frac = clamp01((phi - 0.1) / 0.9)
+  c.beginPath()
+  c.arc(gx, gy, 27, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * frac))
+  c.strokeStyle = phi > 0.5 ? TOY.coral : TOY.sky
+  c.stroke()
+  const na = Math.PI * (0.75 + 1.5 * frac)
+  c.beginPath()
+  c.arc(gx + 20 * Math.cos(na), gy + 20 * Math.sin(na), 5, 0, Math.PI * 2)
+  c.fillStyle = TOY.ink
+  c.fill()
+  c.restore()
+  sceneText(g, `Φ = ${phi.toFixed(2)}`, gx, gy + 44, {
+    size: 13,
+    weight: 700,
+    font: 'mono',
+    align: 'center',
+  })
+  sceneText(g, 'share on side A (s) →', box.x + box.w / 2, g.h - 10, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    align: 'center',
+    color: '#475569',
+  })
+  void mode
+}
+
 export const phaseFigure: FigureSpec = {
   id: 'canvas-phase',
   title: 'Feedback above Φ = 0.5 splits consensus into two stable states',
@@ -1193,6 +1368,119 @@ export const phaseFigure: FigureSpec = {
   ],
   height: (cssWidth) => (cssWidth < 560 ? 330 : 285),
   draw: drawPhase,
+  alt: { title: 'Playground Hills — toy pitchfork', draw: drawAltPhase },
+}
+
+/* Toy-box alternative: the five urn runs as water slides pouring off one
+   spring rail. Same seeded runs, same frame window; the stable pools are
+   green bands and the tie is a coral guide rope. */
+const drawAltTraj = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const mode = stringParam(params, 'urn-mode', 'swarm')
+  const phi = numberParam(params, 'urn-phi', 0.75)
+  const N = numberParam(params, 'urn-n', 64)
+  const steps = 200
+  const random = rng(101)
+  const q = stableFraction(phi)
+
+  const paths: Array<Array<readonly [number, number]>> = []
+  for (let run = 0; run < 5; run++) {
+    let a = mode === 'ehrenfest' ? N : Math.round(N / 2)
+    const path: Array<readonly [number, number]> = []
+    for (let t = 0; t <= steps; t++) {
+      const s = a / N
+      path.push([t, s])
+      if (t < steps) {
+        const da = random() < s
+        const pos = random() < pfb(s, mode, phi)
+        if (pos) {
+          if (da && a < N) a++
+          else if (!da && a > 0) a--
+        } else if (da && a > 0) {
+          a--
+        } else if (!da && a < N) {
+          a++
+        }
+      }
+    }
+    paths.push(path)
+  }
+
+  altBackground(g, '#e0f2fe', '#ecfccb', {
+    seed: 8,
+    speckles: 40,
+    speckleColor: '#0ea5e9',
+    maxR: 2,
+  })
+  titleBlock(g, `Stochastic urn runs · N = ${N} · Φ = ${phi.toFixed(2)}`, 'Five Water Slides', {
+    accent: TOY.sky,
+  })
+
+  const box = { x: 24, y: 86, w: g.w - 48, h: Math.max(130, g.h - 116) }
+  const p = makeProject(box, [0, steps], [-0.04, 1.04])
+  toyPanel(g, box.x, box.y, box.w, box.h, 'rgba(255,255,255,0.65)', 14)
+
+  if (mode === 'swarm' && phi > 0.5) {
+    ;[q, 1 - q].forEach((s) => {
+      c.save()
+      c.globalAlpha = 0.3
+      c.fillStyle = TOY.green
+      rr(g, box.x + 6, p.y(s) - 8, box.w - 12, 16, 8)
+      c.fill()
+      c.restore()
+    })
+    sceneText(g, 'stable pools', box.x + box.w - 10, p.y(1 - q) - 14, {
+      size: 12,
+      weight: 700,
+      align: 'right',
+      color: '#15803d',
+    })
+  }
+  chunkPath(
+    g,
+    [
+      [box.x + 4, p.y(0.5)],
+      [box.x + box.w - 4, p.y(0.5)],
+    ],
+    TOY.coral,
+    2.5,
+    { dash: [8, 6], alpha: 0.7 },
+  )
+  sceneText(g, 'tie line', box.x + 10, p.y(0.5) - 8, {
+    size: 12,
+    weight: 700,
+    color: TOY.coral,
+  })
+
+  const shown = Math.max(2, Math.ceil((steps + 1) * frameT(frame)))
+  paths.forEach((path, run) => {
+    const pts = path
+      .slice(0, shown)
+      .map((q2) => [p.x(q2[0]), p.y(q2[1])] as const)
+    chunkPath(g, pts, CANDY[run % CANDY.length] ?? TOY.sky, run === 0 ? 6 : 4.5)
+    const endPt = pts[pts.length - 1]
+    if (endPt) {
+      toyDot(g, endPt[0], endPt[1], run === 0 ? 7 : 5.5, CANDY[run % CANDY.length] ?? TOY.sky)
+      sceneText(g, String(run + 1), endPt[0] - 13, endPt[1] - 9, {
+        size: 12,
+        weight: 700,
+        align: 'center',
+      })
+    }
+  })
+  toyDot(g, box.x + 8, p.y(0.5), 8, TOY.sky)
+  sceneText(g, 'spring · all start tied', box.x + 12, box.y + 20, {
+    size: 12,
+    weight: 700,
+    color: '#0369a1',
+  })
+  sceneText(g, '200 draws →', box.x + box.w - 6, g.h - 10, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    align: 'right',
+    color: '#475569',
+  })
 }
 
 export const trajFigure: FigureSpec = {
@@ -1234,6 +1522,205 @@ export const trajFigure: FigureSpec = {
   ],
   height: (cssWidth) => (cssWidth < 560 ? 330 : 285),
   draw: drawTraj,
+  alt: { title: 'Five Water Slides — toy urn runs', draw: drawAltTraj },
+}
+
+/* Toy-box alternative: the two scout walks as bumblebee loops over a
+   flowerbed. Crossings are star stickers, and the running area estimate
+   rides on a big dial — the same walked lengths and the same estimator
+   Â = 2L₁L₂/(π·crossings) as the plate above. */
+const drawAltBuffon = (g: FigureCanvas, params: FigureParams, frame: FrameState): void => {
+  const c = g.ctx
+  const parsed = Number(stringParam(params, 'nest-size', '1'))
+  const factor = Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+  const target = numberParam(params, 'bf-len', 900)
+  const random = rng(2026)
+  const rw = 4 * Math.sqrt(factor)
+  const rh = 2 * Math.sqrt(factor)
+  const x0 = -rw / 2
+  const y0 = -rh / 2
+
+  const walk = (): Array<Point> => {
+    const first: Point = { x: x0 + random() * rw, y: y0 + random() * rh }
+    const points: Array<Point> = [first]
+    let x = first.x
+    let y = first.y
+    let ang = random() * Math.PI * 2
+    const n = Math.floor(target / 14)
+    for (let i = 0; i < n; i++) {
+      ang += (random() - 0.5) * 0.65
+      let nx = x + Math.cos(ang) * 0.11
+      let ny = y + Math.sin(ang) * 0.11
+      if (nx < x0 + 0.03 || nx > x0 + rw - 0.03) {
+        ang = Math.PI - ang
+        nx = Math.max(x0 + 0.03, Math.min(x0 + rw - 0.03, nx))
+      }
+      if (ny < y0 + 0.03 || ny > y0 + rh - 0.03) {
+        ang = -ang
+        ny = Math.max(y0 + 0.03, Math.min(y0 + rh - 0.03, ny))
+      }
+      x = nx
+      y = ny
+      points.push({ x, y })
+    }
+    return points
+  }
+  const v1 = walk()
+  const v2 = walk()
+  const hits: Array<Readonly<{ x: number; y: number; i: number; j: number }>> = []
+  for (let i = 0; i < v1.length - 1; i++) {
+    for (let j = 0; j < v2.length - 1; j++) {
+      const a = v1[i]
+      const b = v1[i + 1]
+      const e = v2[j]
+      const f = v2[j + 1]
+      if (!a || !b || !e || !f) continue
+      const hit = intersect(a, b, e, f)
+      if (hit) hits.push({ ...hit, i, j })
+    }
+  }
+  const shown = Math.max(2, Math.ceil(v1.length * frameT(frame)))
+  const visible = hits.filter((hit) => hit.i + 1 < shown && hit.j + 1 < shown)
+  const trueA = rw * rh
+  const walked = (points: ReadonlyArray<Point>): number => {
+    let total = 0
+    for (let i = 0; i < Math.min(shown, points.length) - 1; i++) {
+      const a = points[i]
+      const b = points[i + 1]
+      if (a && b) total += Math.hypot(b.x - a.x, b.y - a.y)
+    }
+    return total
+  }
+  const len1 = walked(v1)
+  const len2 = walked(v2)
+  const est = visible.length ? (2 * len1 * len2) / (visible.length * Math.PI) : Infinity
+
+  altBackground(g, '#fefce8', '#dcfce7', {
+    seed: 14,
+    speckles: 60,
+    speckleColor: '#22c55e',
+    maxR: 2.2,
+  })
+  titleBlock(g, 'Two local walks · area from crossings only', 'Bumblebee Garden', {
+    accent: '#d97706',
+  })
+
+  const box = { x: 24, y: 84, w: g.w - 48, h: Math.max(140, g.h - 134) }
+  const p = makeProject(box, [-2.4, 2.4], [-1.45, 1.45])
+  const nx = p.x(x0)
+  const ny = p.y(y0 + rh)
+  const nw = rw * (box.w / 4.8)
+  const nh = rh * (box.h / 2.9)
+  rr(g, nx - 8, ny - 8, nw + 16, nh + 16, 18)
+  c.fillStyle = '#fef9c3'
+  c.fill()
+  c.strokeStyle = '#16a34a'
+  c.lineWidth = 3.5
+  c.stroke()
+  /* Flower dots around the bed border. */
+  for (let i = 0; i < 26; i++) {
+    const fx = nx + (i / 26) * nw
+    toyDot(g, fx, ny - 8 + (i % 2 === 0 ? -3 : 3), 3.5, CANDY[i % CANDY.length] ?? TOY.pink)
+    toyDot(g, fx, ny + nh + 8 + (i % 2 === 0 ? 3 : -3), 3.5, CANDY[(i + 3) % CANDY.length] ?? TOY.sky)
+  }
+
+  const trail = (points: ReadonlyArray<Point>, color: string): void => {
+    chunkPath(
+      g,
+      points.slice(0, shown).map((q) => [p.x(q.x), p.y(q.y)] as const),
+      color,
+      3.5,
+    )
+  }
+  trail(v1, TOY.amber)
+  trail(v2, TOY.sky)
+
+  /* Star stickers at crossings. */
+  visible.forEach((hit) => {
+    const hx = p.x(hit.x)
+    const hy = p.y(hit.y)
+    c.save()
+    c.strokeStyle = TOY.coral
+    c.lineWidth = 2.5
+    c.lineCap = 'round'
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 4
+      c.beginPath()
+      c.moveTo(hx - Math.cos(a) * 7, hy - Math.sin(a) * 7)
+      c.lineTo(hx + Math.cos(a) * 7, hy + Math.sin(a) * 7)
+      c.stroke()
+    }
+    c.restore()
+    toyDot(g, hx, hy, 3, '#ffffff', { ring: TOY.coral })
+  })
+
+  /* Bee heads at the trail ends. */
+  const bee = (points: ReadonlyArray<Point>, color: string): void => {
+    const end = points[Math.min(shown, points.length) - 1]
+    const prev = points[Math.max(0, Math.min(shown, points.length) - 1) - 1]
+    if (!end) return
+    const ang = prev ? Math.atan2(p.y(end.y) - p.y(prev.y), p.x(end.x) - p.x(prev.x)) : 0
+    c.save()
+    c.translate(p.x(end.x), p.y(end.y))
+    c.rotate(ang)
+    c.fillStyle = 'rgba(255,255,255,0.75)'
+    c.beginPath()
+    c.ellipse(0, -6, 7, 4, -0.5, 0, Math.PI * 2)
+    c.fill()
+    c.beginPath()
+    c.ellipse(4, 5, 10, 6.5, 0, 0, Math.PI * 2)
+    c.fillStyle = color === TOY.sky ? '#7dd3fc' : '#fde68a'
+    c.fill()
+    c.strokeStyle = TOY.ink
+    c.lineWidth = 2
+    c.stroke()
+    c.beginPath()
+    c.moveTo(-1, -6)
+    c.lineTo(-1, 6)
+    c.moveTo(4, -6)
+    c.lineTo(4, 6)
+    c.stroke()
+    c.restore()
+  }
+  bee(v1, TOY.amber)
+  bee(v2, TOY.sky)
+
+  /* Estimate dial with the true area marked beside it. */
+  const dx = g.w - 78
+  const dy = 122
+  toyDot(g, dx, dy, 30, '#ffffff')
+  const ratio = Number.isFinite(est) ? Math.max(0.35, Math.min(1.8, est / trueA)) : 1.8
+  const na = Math.PI * (0.75 + 1.5 * ((ratio - 0.35) / 1.45))
+  c.save()
+  c.strokeStyle = TOY.amber
+  c.lineWidth = 4
+  c.lineCap = 'round'
+  c.beginPath()
+  c.moveTo(dx, dy)
+  c.lineTo(dx + 22 * Math.cos(na), dy + 22 * Math.sin(na))
+  c.stroke()
+  c.restore()
+  toyDot(g, dx, dy, 4, TOY.ink)
+  sceneText(g, Number.isFinite(est) ? `est ${est.toFixed(1)} m²` : 'est —', dx, dy + 48, {
+    size: 12,
+    weight: 700,
+    font: 'mono',
+    align: 'center',
+  })
+  sceneText(g, `true ${trueA.toFixed(1)} m²`, dx, dy + 63, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    align: 'center',
+    color: '#475569',
+  })
+  sceneText(
+    g,
+    `${visible.length} crossings · walks ${len1.toFixed(1)} + ${len2.toFixed(1)} m`,
+    24,
+    g.h - 10,
+    { size: 12, weight: 600, font: 'mono', color: '#475569' },
+  )
 }
 
 export const buffonFigure: FigureSpec = {
@@ -1279,6 +1766,7 @@ export const buffonFigure: FigureSpec = {
   ],
   height: (cssWidth) => (cssWidth < 560 ? 360 : 300),
   draw: drawBuffon,
+  alt: { title: 'Bumblebee Garden — toy Buffon estimate', draw: drawAltBuffon },
 }
 
 export const figures03: ReadonlyArray<FigureSpec> = [phaseFigure, trajFigure, buffonFigure]

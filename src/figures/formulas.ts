@@ -5,6 +5,7 @@
    voices of the type system: serif for names, mono for numbers, and one
    hairline chrome against a data-weight curve. No gridlines, no legend. */
 
+import { chunkPath, makeProject, rr, sceneText, toyDot, TOY } from './alt-kernel'
 import { Plot } from './kernel'
 import type { FigureCanvas, FigureSpec } from './types'
 
@@ -222,6 +223,165 @@ const drawFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
   ctx.restore()
 }
 
+/* The toy-box alternative: the same curve as a chunky candy ribbon on
+   dot-grid sticker paper, with beads along it and sticker marks where the
+   original puts its ticks. Colour roles map across: system -> sky,
+   counter -> coral, reference -> teal. */
+const candyOf = (color: string): string =>
+  color === Plot.COLOR.counter
+    ? TOY.coral
+    : color === Plot.COLOR.reference
+      ? TOY.teal
+      : color === Plot.COLOR.ink
+        ? TOY.violet
+        : TOY.sky
+
+const drawAltFunction = (g: FigureCanvas, spec: FunctionPlot): void => {
+  const ctx = g.ctx
+  const grad = ctx.createLinearGradient(0, 0, 0, g.h)
+  grad.addColorStop(0, '#fff7ed')
+  grad.addColorStop(1, '#ffe4e6')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, g.w, g.h)
+  ctx.save()
+  ctx.fillStyle = '#1e293b'
+  for (let x = 12; x < g.w; x += 18) {
+    for (let y = 12; y < g.h; y += 18) {
+      ctx.globalAlpha = 0.07
+      ctx.beginPath()
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+
+  const [x0, x1] = spec.domain
+  const span = x1 - x0 || 1
+  let ymin = spec.yDomain ? spec.yDomain[0] : Infinity
+  let ymax = spec.yDomain ? spec.yDomain[1] : -Infinity
+  if (!spec.yDomain) {
+    for (let i = 0; i <= 160; i++) {
+      const x = x0 + span * (i / 160)
+      spec.curves.forEach((curve) => {
+        const y = curve.f(x)
+        if (Number.isFinite(y)) {
+          ymin = Math.min(ymin, y)
+          ymax = Math.max(ymax, y)
+        }
+      })
+    }
+    const pad = (ymax - ymin) * 0.12 || 0.1
+    ymin -= pad
+    ymax += pad
+  }
+  const box = { x: 40, y: 24, w: Math.max(80, g.w - 80), h: Math.max(60, g.h - 66) }
+  const p = makeProject(box, [x0, x1], [ymin, ymax])
+  const baseY = p.y(Math.max(ymin, Math.min(ymax, 0)))
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(box.x, box.y, box.w, box.h)
+  ctx.clip()
+  /* Zero guide as a dotted play line. */
+  if (ymin < 0 && ymax > 0) {
+    ctx.save()
+    ctx.strokeStyle = TOY.ink
+    ctx.globalAlpha = 0.35
+    ctx.lineWidth = 2
+    ctx.setLineDash([2, 6])
+    ctx.beginPath()
+    ctx.moveTo(box.x, baseY)
+    ctx.lineTo(box.x + box.w, baseY)
+    ctx.stroke()
+    ctx.restore()
+  }
+  spec.curves.forEach((curve) => {
+    const color = candyOf(curve.color)
+    const pts: Array<readonly [number, number]> = []
+    for (let i = 0; i <= 90; i++) {
+      const x = x0 + span * (i / 90)
+      const y = curve.f(x)
+      if (Number.isFinite(y)) pts.push([p.x(x), p.y(y)])
+    }
+    if (pts.length > 1) {
+      /* Soft under-ribbon fill down to the baseline. */
+      ctx.save()
+      ctx.globalAlpha = 0.16
+      ctx.fillStyle = color
+      ctx.beginPath()
+      pts.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt[0], pt[1])
+        else ctx.lineTo(pt[0], pt[1])
+      })
+      const last = pts[pts.length - 1]
+      const first = pts[0]
+      if (last && first) {
+        ctx.lineTo(last[0], baseY)
+        ctx.lineTo(first[0], baseY)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+      chunkPath(g, pts, color, 5, { dash: curve.dash })
+      pts.forEach((pt, i) => {
+        if (i % 10 === 5) toyDot(g, pt[0], pt[1], 3.5, '#ffffff', { ring: color })
+      })
+    }
+  })
+  /* Curve labels last, lifted off the ribbon, so no later curve paints
+     over them. */
+  spec.curves.forEach((curve) => {
+    if (!curve.label) return
+    const at = curve.labelAt ?? x0 + span * 0.78
+    const y = curve.f(at)
+    if (!Number.isFinite(y)) return
+    const lx = Math.max(box.x + 34, Math.min(box.x + box.w - 34, p.x(at)))
+    const ly = Math.max(box.y + 16, Math.min(box.y + box.h - 4, p.y(y) - 15))
+    /* Sticker backing so the label survives crossing its own ribbon. */
+    ctx.save()
+    ctx.font = '700 13px Georgia, serif'
+    const lw = ctx.measureText(curve.label).width
+    ctx.restore()
+    rr(g, lx - lw / 2 - 6, ly - 13, lw + 12, 18, 9)
+    ctx.save()
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'
+    ctx.fill()
+    ctx.restore()
+    sceneText(g, curve.label, lx, ly, {
+      size: 13,
+      weight: 700,
+      color: candyOf(curve.color),
+      align: 'center',
+      font: 'serif',
+    })
+  })
+  ctx.restore()
+
+  const first = spec.curves[0]
+  ;(spec.marks ?? []).forEach((mark) => {
+    if (!first) return
+    const y = first.f(mark.x)
+    if (!Number.isFinite(y)) return
+    const px = Math.max(box.x + 8, Math.min(box.x + box.w - 8, p.x(mark.x)))
+    const py = Math.max(box.y + 8, Math.min(box.y + box.h - 8, p.y(y)))
+    toyDot(g, px, py, 7, TOY.amber)
+    const above = py - box.y > 26
+    const ly = above ? py - 12 : py + 24
+    sceneText(g, mark.label, px, Math.max(box.y + 14, Math.min(box.y + box.h + 4, ly)), {
+      size: 12,
+      weight: 700,
+      align: 'center',
+    })
+  })
+
+  sceneText(g, `${spec.ySymbol}  vs  ${spec.xSymbol}`, 40, g.h - 8, {
+    size: 12,
+    weight: 600,
+    font: 'mono',
+    color: '#475569',
+  })
+}
+
 const plot = (
   id: string,
   title: string,
@@ -234,6 +394,7 @@ const plot = (
   controls: [],
   height: () => 176,
   draw: (g) => drawFunction(g, spec),
+  alt: { title: `${title} — toy ribbon`, draw: (g) => drawAltFunction(g, spec) },
 })
 
 const sinPi = (s: number): number => Math.sin(Math.PI * s)
