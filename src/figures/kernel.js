@@ -55,36 +55,6 @@
     return 3 * u - 3 * u * u + u * u * u;
   };
 
-  /* tween({ duration, render, done }) -> { cancel }
-   *
-   * Calls render(eased) on every frame with eased in [0, 1]. The value is
-   * already on the curve, so callers only interpolate their own numbers.
-   * Under prefers-reduced-motion it renders the end state once and starts no
-   * frame loop at all. */
-  Plot.tween = function (o) {
-    var dur = o.duration || 340;
-    if (Plot.reducedMotion()) {
-      o.render(1);
-      if (o.done) o.done();
-      return { cancel: function () {} };
-    }
-    var start = null, raf = null, cancelled = false;
-    function step(now) {
-      if (cancelled) return;
-      if (start === null) start = now;
-      var t = Math.min(1, (now - start) / dur);
-      o.render(Plot.easeOut(t));
-      if (t < 1) raf = global.requestAnimationFrame(step);
-      else if (o.done) o.done();
-    }
-    raf = global.requestAnimationFrame(step);
-    return {
-      cancel: function () {
-        cancelled = true;
-        if (raf) global.cancelAnimationFrame(raf);
-      }
-    };
-  };
 
   /* ---- Canvas lifecycle -------------------------------------------------- */
 

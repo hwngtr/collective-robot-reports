@@ -79,14 +79,6 @@ export type Contour = Readonly<{
   segments: ReadonlyArray<readonly [readonly [number, number], readonly [number, number]]>
 }>
 
-export type TweenOptions = Readonly<{
-  duration?: number
-  render: (eased: number) => void
-  done?: () => void
-}>
-
-export type TweenHandle = Readonly<{ cancel: () => void }>
-
 export type PlaceEntry = Readonly<{
   text: string
   at: readonly [number, number]
@@ -123,7 +115,6 @@ export const Plot: Readonly<{
   MONO: string
   reducedMotion: () => boolean
   easeOut: (t: number) => number
-  tween: (options: TweenOptions) => TweenHandle
   figure: (canvas: HTMLCanvasElement, options: FigureOptions) => FigureHandle
   text: (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, options?: TextOptions) => number
   compact: (g: FigureContext) => boolean

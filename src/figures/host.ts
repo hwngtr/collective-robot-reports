@@ -1,7 +1,7 @@
 import { Schema } from 'effect'
 import { CustomElement } from 'foldkit'
 
-import { Plot, type FigureHandle, type TweenHandle } from './kernel'
+import { Plot, type FigureHandle } from './kernel'
 import { figures } from './registry'
 import type { FigureControl, FigureParams } from './types'
 
@@ -90,13 +90,14 @@ export class FigureViewElement extends HTMLElement {
   #compact = false
   #mountedId = ''
   #figure: FigureHandle | null = null
-  #tween: TweenHandle | null = null
   #frame = 0
   #displayT = 0
   #motion = 0
   #reveal = 1
   /* Original (editorial) or alternative (scene) rendering of this figure. */
   #alt = false
+  #modeSwapTimer = 0
+  #pendingAlt: boolean | null = null
 
   get figureId(): string {
     return this.#figureId
@@ -146,8 +147,8 @@ export class FigureViewElement extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.#tween?.cancel()
-    this.#tween = null
+    if (this.#modeSwapTimer !== 0) window.clearTimeout(this.#modeSwapTimer)
+    this.#modeSwapTimer = 0
     this.#cancelMotion()
     this.replaceChildren()
     this.#mountedId = ''
@@ -164,8 +165,6 @@ export class FigureViewElement extends HTMLElement {
     }
     this.#mountedId = this.#figureId
     this.#frame = 0
-    this.#tween?.cancel()
-    this.#tween = null
     this.#cancelMotion()
 
     const controls = document.createElement('div')
@@ -212,28 +211,33 @@ export class FigureViewElement extends HTMLElement {
       caption.setAttribute('aria-live', 'polite')
       story.append(nav, caption)
 
-      const step = (delta: number) => {
+      const step = (delta: number, instant = false) => {
         if (!frames) return
         const list = frames
         const index = Math.max(0, Math.min(list.length - 1, this.#frame + delta))
         if (index === this.#frame) return
         this.#frame = index
-        this.#tween?.cancel()
-        this.#tween = null
         this.#reveal = 1
         this.#syncStory(list, count, caption, previous, next)
         const target = list[index]
-        if (target) this.#animateTo(target.t)
+        if (!target) return
+        if (instant) {
+          this.#cancelMotion()
+          this.#displayT = target.t
+          this.#figure?.redraw()
+        } else {
+          this.#animateTo(target.t)
+        }
       }
       previous.addEventListener('click', () => step(-1))
       next.addEventListener('click', () => step(1))
       story.addEventListener('keydown', (event) => {
         if (event.key === 'ArrowLeft') {
           event.preventDefault()
-          step(-1)
+          step(-1, true)
         } else if (event.key === 'ArrowRight') {
           event.preventDefault()
-          step(1)
+          step(1, true)
         }
       })
       this.#syncStory(frames ?? [], count, caption, previous, next)
@@ -278,14 +282,33 @@ export class FigureViewElement extends HTMLElement {
         )
       }
       const choose = (alt: boolean) => {
-        this.#alt = alt
+        if (alt === (this.#pendingAlt ?? this.#alt)) return
+        this.#pendingAlt = alt
         try {
           globalThis.localStorage?.setItem(`collective-alt:${spec.id}`, alt ? '1' : '0')
         } catch {
           /* Private mode and friends: the toggle still works in-session. */
         }
-        syncMode()
-        this.#figure?.redraw()
+        /* Bridge the scene swap with a short opacity dip so the two
+           renderings do not teleport. Retargets on rapid toggles: the
+           pending swap is replaced, opacity is already heading to 0. */
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          this.#alt = alt
+          this.#pendingAlt = null
+          syncMode()
+          this.#figure?.redraw()
+          return
+        }
+        canvas.style.opacity = '0'
+        if (this.#modeSwapTimer !== 0) window.clearTimeout(this.#modeSwapTimer)
+        this.#modeSwapTimer = window.setTimeout(() => {
+          this.#modeSwapTimer = 0
+          this.#pendingAlt = null
+          this.#alt = alt
+          syncMode()
+          this.#figure?.redraw()
+          canvas.style.opacity = '1'
+        }, 120)
       }
       originalBtn.addEventListener('click', () => choose(false))
       altBtn.addEventListener('click', () => choose(true))
@@ -317,18 +340,10 @@ export class FigureViewElement extends HTMLElement {
       })
     }
 
-    /* Figures draw themselves on when they mount: the eased value is handed to
-       the spec as `reveal`, so a figure can grow its trails. Reduced motion
-       jumps straight to the end state inside Plot.tween. A storyboard frame is
-       a still, so stepping cancels the draw-on and paints the frame at once. */
-    this.#reveal = 0
-    this.#tween = Plot.tween({
-      duration: 360,
-      render: (eased) => {
-        this.#reveal = eased
-        this.#figure?.redraw()
-      },
-    })
+    /* Figures paint their end state on mount. The draw-on reveal was removed
+       by /remove-animations: re-animating functional data on every visit
+       failed the gate. `reveal` stays at 1 for specs that read it. */
+    this.#reveal = 1
 
     const onControl = () => {
       this.#cancelMotion()
@@ -362,6 +377,7 @@ export class FigureViewElement extends HTMLElement {
     }
     const duration = 350
     const start = performance.now()
+    let lastDrawnT = Number.NaN
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration)
       const eased =
@@ -369,7 +385,10 @@ export class FigureViewElement extends HTMLElement {
           ? 4 * progress * progress * progress
           : 1 - Math.pow(-2 * progress + 2, 3) / 2
       this.#displayT = from + (target - from) * eased
-      this.#figure?.redraw()
+      if (progress === 1 || Number.isNaN(lastDrawnT) || Math.abs(this.#displayT - lastDrawnT) > 0.02) {
+        lastDrawnT = this.#displayT
+        this.#figure?.redraw()
+      }
       if (progress < 1) {
         this.#motion = requestAnimationFrame(tick)
       } else {

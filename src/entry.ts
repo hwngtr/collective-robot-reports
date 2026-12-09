@@ -5,6 +5,7 @@ import { Runtime } from 'foldkit'
 
 import { Model, init, update, view } from './main'
 import { Message } from './message'
+import { ReportFiltersElement } from './filters'
 import { FigureViewElement } from './figures/host'
 import { KatexMathElement } from './math'
 import { routeHash } from './route'
@@ -40,6 +41,20 @@ document.addEventListener(
   },
   true,
 )
+
+/* Dev-only worst-case data fixture for /break-ui (?data=worst|empty|one).
+   The dynamic import behind import.meta.env.DEV never reaches production. */
+if (import.meta.env.DEV) {
+  const dataParam = new URLSearchParams(location.search).get('data')
+  if (dataParam === 'worst' || dataParam === 'empty' || dataParam === 'one') {
+    const { applyWorstCase } = await import('./dev-worst')
+    applyWorstCase(dataParam)
+  }
+}
+
+if (customElements.get('report-filters') === undefined) {
+  customElements.define('report-filters', ReportFiltersElement)
+}
 
 const application = Runtime.makeApplication({
   Model,

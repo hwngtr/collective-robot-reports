@@ -4,6 +4,7 @@ import type { Document, Html, HtmlBuilder } from 'foldkit/html'
 import { allArticles, findArticle } from './content'
 import { Block, type Article, type Section } from './content/types'
 import { FigureView } from './figures/host'
+import { ReportFiltersView } from './filters'
 import { Message } from './message'
 import { KatexMath } from './math'
 import { AppRoute, routeHash } from './route'
@@ -89,6 +90,7 @@ const indexView = (h: HtmlBuilder<Message>): Html =>
           ),
         ],
       ),
+      ReportFiltersView.withMessage(h)([]),
       h.nav(
         [h.Class('index-nav'), h.AriaLabel('Reports')],
         [
@@ -96,7 +98,7 @@ const indexView = (h: HtmlBuilder<Message>): Html =>
             [h.Class('index-list')],
             allArticles.map((article, position) =>
               h.li(
-                [h.Class('index-item')],
+                [h.Class('index-item'), h.DataAttribute('minutes', String(article.readMinutes))],
                 [
                   h.a(
                     [

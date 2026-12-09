@@ -120,7 +120,6 @@ figure {
   font-size: var(--text-small);
   text-decoration: none;
   transform: translateY(-150%);
-  transition: transform 120ms var(--ease);
 }
 
 .skip-link:focus {
@@ -148,8 +147,12 @@ figure {
   transition: color 120ms var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .wordmark:hover {
   color: var(--accent);
+}
+
+
 }
 
 .masthead-note {
@@ -247,12 +250,20 @@ figure {
   font-variant-numeric: tabular-nums;
 }
 
+@media (hover: hover) and (pointer: fine) {
 .index-link:hover .index-link-title {
   color: var(--accent);
 }
 
+
+}
+
+@media (hover: hover) and (pointer: fine) {
 .index-link:hover .index-number {
   color: var(--ink);
+}
+
+
 }
 
 @media (max-width: 34rem) {
@@ -288,8 +299,21 @@ figure {
   content: '\2190\00a0';
 }
 
+@media (hover: hover) and (pointer: fine) {
 .back-link:hover {
   color: var(--accent);
+}
+
+
+}
+
+.article-title,
+.article-subtitle,
+.section-title,
+.figure-caption,
+.formula-caption,
+.article-abstract p {
+  overflow-wrap: anywhere;
 }
 
 .article-title {
@@ -509,6 +533,7 @@ figure-view {
   display: block;
   width: 100%;
   height: auto;
+  transition: opacity 120ms var(--ease);
 }
 
 /* Original ↔ Alternative: a quiet segmented switch above the plate. The
@@ -542,8 +567,12 @@ figure-view {
   border-left: 1px solid var(--rule);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .figure-mode-btn:hover {
   color: var(--ink);
+}
+
+
 }
 
 .figure-mode-btn[aria-pressed='true'] {
@@ -678,8 +707,12 @@ figure-view.is-alt .figure-canvas {
   border-left: 1px solid var(--rule);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .figure-control-radio label:hover {
   background: var(--surface);
+}
+
+
 }
 
 .figure-control-radio label:has(input:checked) {
@@ -736,9 +769,13 @@ figure-view.is-alt .figure-canvas {
   transition: background 120ms var(--ease), color 120ms var(--ease);
 }
 
+@media (hover: hover) and (pointer: fine) {
 .figure-story-step:hover:not(:disabled) {
   color: var(--ground);
   background: var(--ink);
+}
+
+
 }
 
 .figure-story-step:disabled {
@@ -808,11 +845,11 @@ figure-view.is-alt .figure-canvas {
 
 .next-report-arrow {
   flex: none;
-  transition: transform 140ms var(--ease);
 }
 
-.next-report:hover .next-report-arrow {
-  transform: translateX(4px);
+@media (hover: hover) and (pointer: fine) {
+
+
 }
 
 /* A formula and its curve: the equation left, the plot right, stacked when
@@ -932,11 +969,11 @@ figure-view.is-alt .figure-canvas {
    inside their own canvas. */
 
 ::view-transition-old(root) {
-  animation: route-out 120ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: route-out 100ms var(--ease) both;
 }
 
 ::view-transition-new(root) {
-  animation: route-in 200ms var(--ease) both;
+  animation: route-in 150ms var(--ease) both;
 }
 
 @keyframes route-out {
@@ -948,7 +985,6 @@ figure-view.is-alt .figure-canvas {
 @keyframes route-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
 }
 
@@ -961,7 +997,425 @@ figure-view.is-alt .figure-canvas {
   ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, opacity !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Report filters (index). Desktop: inline bar. Under 40rem the same
+   controls live in a Base UI bottom drawer opened from the trigger row. */
+report-filters {
+  display: block;
+  margin: 0 0 1.25rem;
+}
+
+.rfl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.9rem 1.5rem;
+}
+
+.rfl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.rfl-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.rfl-input {
+  min-height: 44px;
+  min-width: min(16rem, 100%);
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.rfl-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.rfl-segmented {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  background: var(--ground);
+}
+
+.rfl-seg {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.rfl-seg + .rfl-seg {
+  border-left: 1px solid var(--rule);
+}
+
+.rfl-seg[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.rfl-seg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.rfl-meta {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.rfl-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rfl-clear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0.4rem 0.2rem;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rfl-mobile-row {
+  display: none;
+}
+
+.rfl-empty {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+/* Mobile: trigger row instead of the bar; controls move into the drawer. */
+@media (max-width: 40rem) {
+  .rfl-bar {
+    display: none;
+  }
+
+  .rfl-mobile-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .rfl-trigger {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    cursor: pointer;
+  }
+
+  .rfl-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .rfl-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.35rem;
+    background: var(--accent);
+    color: var(--ground);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Base UI bottom drawer (swipeDirection=down). Square plate, hairline top
+   rule, grab handle; motion is transform-only via the swipe variables. */
+.rfl-backdrop {
+  --backdrop-opacity: 0.42;
+  position: fixed;
+  inset: 0;
+  min-height: 100dvh;
+  background: var(--ink);
+  opacity: calc(var(--backdrop-opacity) * (1 - var(--drawer-swipe-progress, 0)));
+  transition: opacity 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.rfl-backdrop[data-starting-style],
+.rfl-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.rfl-backdrop[data-swiping] {
+  transition-duration: 0ms;
+}
+
+.rfl-backdrop[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms);
+}
+
+.rfl-viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rfl-popup {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 82dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+  background: var(--ground);
+  color: var(--ink);
+  border-top: 1px solid var(--rule-strong);
+  padding: 10px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.rfl-popup[data-starting-style],
+.rfl-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+
+.rfl-popup[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms);
+}
+
+.rfl-popup[data-swiping] {
+  transition-duration: 0ms;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.rfl-handle {
+  position: relative;
+  width: 44px;
+  height: 5px;
+  margin: 2px auto 14px;
+  background: var(--rule-strong);
+}
+
+/* Invisible hitbox: the visible bar is 5px, the grab target is 33px tall. */
+.rfl-handle::before {
+  content: '';
+  position: absolute;
+  inset: -14px -10px;
+}
+
+.rfl-drawer-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.rfl-drawer-desc {
+  margin: 0 0 1.1rem;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.rfl-popup .rfl-controls {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.rfl-popup .rfl-input {
+  width: 100%;
+}
+
+.rfl-popup .rfl-segmented {
+  align-self: flex-start;
+}
+
+.rfl-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.rfl-drawer-clear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  padding: 0.5rem 0.2rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.rfl-drawer-clear:disabled {
+  color: var(--rule-strong);
+  cursor: default;
+}
+
+.rfl-drawer-done {
+  appearance: none;
+  min-height: 44px;
+  padding: 0.55rem 1.4rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.rfl-drawer-done:focus-visible,
+.rfl-drawer-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rfl-popup,
+  .rfl-backdrop {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* Mobile-native baseline: no tap flash, no pull-to-refresh hijack,
+   no double-tap-zoom delay, no long-press selection on controls. */
+html {
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.masthead-inner {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Press feedback lands on pointer-down so taps never feel laggy. */
+.rfl-trigger,
+.rfl-seg,
+.rfl-drawer-done,
+.figure-mode-btn,
+.figure-story-step {
+  transition: transform 100ms var(--ease), background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.rfl-trigger:active,
+.rfl-drawer-done:active,
+.figure-mode-btn:active,
+.figure-story-step:active {
+  transform: scale(0.97);
+}
+
+.rfl-seg:active:not([aria-checked='true']) {
+  transform: scale(0.97);
+}
+
+/* Coarse pointers get 44px targets on figure controls; fine pointers
+   keep the compact desktop sizing. */
+@media (pointer: coarse) {
+  .figure-story-step,
+  .figure-mode-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .figure-control input[type='range'] {
+    height: 44px;
+  }
+
+  .figure-control input[type='range']::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
+  }
+
+  .figure-control input[type='range']::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.footer-inner {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Filtered index items fade back in instead of teleporting (opacity only;
+   @starting-style fires on the display:none -> shown transition). */
+.index-item {
+  transition: opacity 150ms var(--ease);
+}
+
+@starting-style {
+  .index-item {
+    opacity: 0;
   }
 }
