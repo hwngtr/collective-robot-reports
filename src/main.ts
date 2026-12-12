@@ -67,24 +67,24 @@ export const SetTheme = Command.define('SetTheme', {
             ?.setAttribute('content', theme === 'dark' ? '#000000' : '#FEFEFA')
           window.dispatchEvent(new CustomEvent('collective-robot:theme'))
         }
+        /* State changes on the click, never when an animation ends: flip
+           synchronously, then animate. A second click inside a 100ms
+           timeout used to compute its target from the not-yet-flipped DOM,
+           collapsing two toggles into one. */
+        flip()
         const app = document.querySelector('.app')
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         if (app instanceof HTMLElement && !reduce) {
-          /* Occasional action, purpose: prevent a jarring change. A 200ms
-             opacity dip hides the instant the ground inverts. */
+          /* Occasional action, purpose: prevent a jarring change. A short
+             fade-up covers the ground inverting underneath; a rapid
+             re-click cancels and retargets from the current opacity. */
           const from = Number.parseFloat(window.getComputedStyle(app).opacity)
+          const startOpacity = Number.isFinite(from) && from < 0.99 ? from : 0.35
           app.getAnimations().forEach((animation) => animation.cancel())
           app.animate(
-            [
-              { opacity: Number.isFinite(from) ? from : 1 },
-              { opacity: 0.3, offset: 0.5 },
-              { opacity: 1 },
-            ],
-            { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+            [{ opacity: startOpacity }, { opacity: 1 }],
+            { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
           )
-          window.setTimeout(flip, 100)
-        } else {
-          flip()
         }
       }),
       () => Message.CompletedSetTheme(),
